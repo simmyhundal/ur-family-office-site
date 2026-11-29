@@ -4,7 +4,7 @@ import {useMemo,useState,type ReactNode} from 'react';
 import {Card,CardStack,PageHeader,Takeaway,Disclosure} from './ui/components';
 import {useDefinitions} from './ui/definitions';
 import {useWidth} from './tax-sankey';
-import {TYPES,amounts,advisorPaths,bizIrr,homeCash,homeEq,pct,people,sum,usd,usdK,usdM,type Amounts,type FamilyData,type Selection} from './family-model';
+import {amounts,advisorPaths,bizIrr,bizValue,hasHistory,homeCash,homeEq,kinds,pct,people,sum,usd,usdK,usdM,type Amounts,type FamilyData,type Selection} from './family-model';
 
 const DEFS:Record<string,[string,string]>={
  irr:['Return per year (IRR)','The yearly growth rate that turns the dated money in and out into today’s value. Comparable across accounts.'],
@@ -20,8 +20,9 @@ function band(x0:number,a0:number,b0:number,x1:number,a1:number,b1:number,c:stri
  const m=(x0+x1)/2;return <path key={key} className="band" style={{fill:c}} d={`M${x0},${a0}C${m},${a0} ${m},${a1} ${x1},${a1}L${x1},${b1}C${m},${b1} ${m},${b0} ${x0},${b0}Z`}/>;
 }
 
-function Sankey({ps,A,tot,width}:{ps:{id:string;name:string}[];A:Record<string,Amounts>;tot:number;width:number}){
- const T=TYPES.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0);
+type Kinds=ReturnType<typeof kinds>;
+function Sankey({ps,A,tot,width,kd}:{ps:{id:string;name:string}[];A:Record<string,Amounts>;tot:number;width:number;kd:Kinds}){
+ const T=kd.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0);
  const W=Math.max(600,width),NW=12,top=30,k=280/tot,SLOT=36,GAP=12,PGAP=28,hh=(v:number)=>Math.max(2,v*k);
  const xL=Math.min(150,W*.18),xM=Math.round(W*.5),xR=W-Math.min(170,W*.2);
  let y=top;const L:Record<string,{y:number;h:number;v:number}>={};
@@ -41,8 +42,8 @@ function Sankey({ps,A,tot,width}:{ps:{id:string;name:string}[];A:Record<string,A
   <rect x={xR} y={RY} width={NW} height={Math.max(2,RH)} className="tot"/><text x={xR+NW+10} y={RY+RH/2+8} className="sk-big">{usdK(tot)}</text></svg>;
 }
 
-function SankeyList({ps,A,tot}:{ps:{id:string;name:string}[];A:Record<string,Amounts>;tot:number}){
- const T=TYPES.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0);
+function SankeyList({ps,A,tot,kd}:{ps:{id:string;name:string}[];A:Record<string,Amounts>;tot:number;kd:Kinds}){
+ const T=kd.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0);
  return <>{ps.length>1&&<div className="sk-key">{ps.map((p,i)=><span key={p.id}><i style={{background:PERSON_TYPE('var(--ink-3)',i===0)}}/>{p.name}</span>)}</div>}
   {T.map(t=><div className="skn-row" key={t.k}><span><i className="sw2" style={{background:t.c}}/>{t.name}</span>
    <small>{ps.filter(p=>A[p.id][t.k]>0).map(p=>`${p.name} ${usdK(A[p.id][t.k])}`).join(' · ')}</small><b>{usdK(t.v)}</b>
@@ -55,7 +56,7 @@ function Bars({rows}:{rows:{name:string;v:number;c:string;dim?:boolean;w:number}
 }
 
 function AdvisorChart({d}:{d:FamilyData}){
- const a=d.advisor,{start,pa,pm}=advisorPaths(a),n=pa.length,A=pa[n-1],M=pm[n-1];
+ const a=d.advisor as NonNullable<FamilyData['advisor']>,{start,pa,pm}=advisorPaths(a),n=pa.length,A=pa[n-1],M=pm[n-1];
  const W=640,H=220,L=8,R=86,Tp=14,Bm=26,lo=Math.min(...pa,...pm)*.92,hi=Math.max(...pa,...pm)*1.04;
  const x=(i:number)=>L+(W-L-R)*i/(n-1),y=(v:number)=>Tp+(H-Tp-Bm)*(1-(v-lo)/(hi-lo)),path=(arr:number[])=>arr.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
  const area=path(pm)+' '+pa.map((_,i)=>'L'+x(n-1-i).toFixed(1)+' '+y(pa[n-1-i]).toFixed(1)).join(' ')+'Z';
@@ -77,38 +78,48 @@ export function Family({data}:{data?:FamilyData}){
  const ps=useMemo(()=>data?people(data,sel):[],[data,sel]);
  if(!data||!ps.length)return <CardStack className="ms"><PageHeader title="Family"/><Card><p className="ui-status" data-kind="missing">Family is not available for this report.</p></Card></CardStack>;
  const toggle=(id:string)=>setSel(s=>{const on={...s.on,[id]:!s.on[id]};return Object.values(on).some(Boolean)?{...s,on}:s;});
+ const kd=kinds(data);
  const A:Record<string,Amounts>={};ps.forEach(p=>{A[p.id]=amounts(data,sel,p.id);});
- const T=TYPES.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0),tot=T.reduce((s,t)=>s+t.v,0),big=T.slice().sort((a,b)=>b.v-a.v)[0];
+ const T=kd.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0),tot=T.reduce((s,t)=>s+t.v,0),big=T.slice().sort((a,b)=>b.v-a.v)[0];
  const two=ps.length===2,onlyYou=ps.length===1&&ps[0].id==='you';
- const nAcc=ps.reduce((s,p)=>s+p.accts,0),homes=data.homes.filter(h=>sel.on[h.p]),biz=sel.on[data.biz.p],adv=sel.on[data.advisor.p];
- const key=two?'both':ps[0].id,perf=data.perf[key],mx=Math.max(perf.fam,perf.vti,perf.mix);
+ const nAcc=ps.reduce((s,p)=>s+p.accts,0),homes=data.homes.filter(h=>sel.on[h.p]),stakes=(data.stakes??[]).filter(x=>sel.on[x.p]),banks=(data.banks??[]).filter(b=>sel.on[b.p]);
+ const biz=!!data.biz&&sel.on[data.biz.p],adv=!!data.advisor&&sel.on[data.advisor.p],hasBiz=biz||stakes.length>0;
+ const key=two?'both':ps[0].id,perf=data.perf?.[key],mx=perf?Math.max(perf.fam,perf.vti,perf.mix??0):1;
  const whoP=two?'family':onlyYou?'your':'Mom & Dad’s',whoN=two?'Your family':onlyYou?'You':'Mom & Dad';
- const rs=bizIrr(data.biz,data.now,true),rc=bizIrr(data.biz,data.now,false);
- const hc=homes.map(h=>homeCash(h,data.now)),eq=homes.reduce((s,h)=>s+homeEq(h),0),cashIn=hc.reduce((s,x)=>s+x.cash,0);
- const {fees,start}=advisorPaths(data.advisor);void start;
- const years=data.advisor.years.length;
+ const rs=data.biz?bizIrr(data.biz,data.now,true):0,rc=data.biz?bizIrr(data.biz,data.now,false):0;
+ const hc=homes.map(h=>homeCash(h,data.now)),eq=homes.reduce((s,h)=>s+homeEq(h),0),cashIn=hc.reduce((s,x)=>s+(x.cash||0),0),allHist=homes.every(hasHistory);
+ const fees=data.advisor?advisorPaths(data.advisor).fees:0;
+ const years=data.advisor?.years.length??0;
+ const parts=[`${nAcc} accounts`,homes.length?`${homes.length} ${homes.length>1?'homes':'home'}`:'',hasBiz?(stakes.length+(biz?1:0)>1?'businesses':'a business'):''].filter(Boolean);
+ const headline=parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
  const toggles=(cls:string)=>data.people.map(p=><button type="button" key={p.id} className={cls} aria-pressed={!!sel.on[p.id]} onClick={()=>toggle(p.id)}><i aria-hidden="true"/>{p.name}</button>);
- return <><div className="ppl" role="group" aria-label="Whose money to show"><span>Showing</span>{toggles('pt')}</div>
+ return <>{data.people.length>1&&<div className="ppl" role="group" aria-label="Whose money to show"><span>Showing</span>{toggles('pt')}</div>}
  <CardStack className="ms"><PageHeader title="Family"/>
-  <Card data-label="Who’s included"><Takeaway>{`${nAcc} accounts${biz?',':' and'} ${homes.length} ${homes.length>1?'homes':'home'}${biz?' and a business':''} in ${two?'2 households':'1 household'}`}</Takeaway>
+  <Card data-label="Who’s included"><Takeaway>{`${headline} in ${two?'2 households':'1 household'}`}</Takeaway>
    <div className="who">{data.people.map(p=><button type="button" key={p.id} aria-pressed={!!sel.on[p.id]} onClick={()=>toggle(p.id)}><i aria-hidden="true"/><b>{p.name}</b>
     <small>{`${p.sub} · ${p.accts} accounts · ${usdK(sum(amounts(data,sel,p.id)))}`}</small></button>)}</div></Card>
   <Card data-label="Where the family’s money is"><Takeaway>{`${usdM(tot)} in ${two?'family':onlyYou?'your':'Mom & Dad’s'} assets; ${Math.round(big.v/tot*100)}% is ${big.name.toLowerCase()}`}</Takeaway>
-   <div className="sk"><div className="sk-wide" ref={ref} role="img" aria-label={ps.map(p=>`${p.name} ${usd(sum(A[p.id]))}`).join('; ')+'. '+T.map(t=>`${t.name} ${usd(t.v)}`).join('; ')+'.'}><Sankey ps={ps} A={A} tot={tot} width={w}/></div>
-    <div className="sk-narrow"><SankeyList ps={ps} A={A} tot={tot}/></div></div>
+   <div className="sk"><div className="sk-wide" ref={ref} role="img" aria-label={ps.map(p=>`${p.name} ${usd(sum(A[p.id]))}`).join('; ')+'. '+T.map(t=>`${t.name} ${usd(t.v)}`).join('; ')+'.'}><Sankey ps={ps} A={A} tot={tot} width={w} kd={kd}/></div>
+    <div className="sk-narrow"><SankeyList ps={ps} A={A} tot={tot} kd={kd}/></div></div>
    <div className="chips"><label><input type="checkbox" checked={sel.cash} onChange={e=>setSel(s=>({...s,cash:e.target.checked}))}/>Bank cash</label><label><input type="checkbox" checked={sel.cry} onChange={e=>setSel(s=>({...s,cry:e.target.checked}))}/>Crypto</label></div></Card>
-  <Card data-label="How the family did"><Takeaway>{`${pct(perf.fam)} a year on ${whoP} investments, vs ${pct(perf.vti)} for `}<Def k="vti">VTI</Def></Takeaway>
+  {perf&&<Card data-label="How the family did"><Takeaway>{`${pct(perf.fam)} a year on ${whoP} investments, vs ${pct(perf.vti)} for `}<Def k="vti">VTI</Def></Takeaway>
    <p className="ui-caption">Same deposits and withdrawals put into each benchmark.</p>
-   <Bars rows={[{name:whoN,v:perf.fam,c:'var(--a-pub)',w:perf.fam/mx},{name:'VTI, same money',v:perf.vti,c:'var(--ink-3)',dim:true,w:perf.vti/mx},{name:'60/40, same money',v:perf.mix,c:'var(--ink-3)',dim:true,w:perf.mix/mx}]}/></Card>
-  {biz&&<Card data-label="Mom & Dad’s studio"><Takeaway>{`${usd(data.biz.value)} studio (Mom & Dad’s estimate) returned ${Math.round(rs*100)}% a year, counting `}<Def k="sweat">pay given up</Def></Takeaway>
+   <Bars rows={[{name:whoN,v:perf.fam,c:'var(--a-pub)',w:perf.fam/mx},{name:'VTI, same money',v:perf.vti,c:'var(--ink-3)',dim:true,w:perf.vti/mx},...(perf.mix===undefined?[]:[{name:'60/40, same money',v:perf.mix,c:'var(--ink-3)',dim:true,w:perf.mix/mx}])]}/></Card>}
+  {biz&&data.biz&&<Card data-label="Mom & Dad’s studio"><Takeaway>{`${usd(data.biz.value)} studio (Mom & Dad’s estimate) returned ${Math.round(rs*100)}% a year, counting `}<Def k="sweat">pay given up</Def></Takeaway>
    <Bars rows={[{name:'Counting pay given up',v:rs,c:'var(--a-biz)',w:rs/rc},{name:'Cash only',v:rc,c:'color-mix(in srgb,var(--a-biz) 35%,var(--surface))',dim:true,w:1}]}/></Card>}
-  <Card data-label="Real estate"><Takeaway>{`${usdM(eq)} `}<Def k="equity">equity</Def>{` in ${homes.length===2?'two homes':'one home'}, from ${usdM(cashIn)} cash put in`}</Takeaway>
+  {stakes.map(x=><Card key={x.name} data-label={x.name}><Takeaway>{`${usd(x.value)} for your ${(x.pct*100).toFixed(0)}% stake`}</Takeaway>
+   <p className="ui-caption">{`Net revenue ${usd(x.rev)} a year; no return shown.`}</p>
+   {x.placeholder&&<p className="ui-status" data-kind="estimate">{`Placeholder: ${x.mult}× net revenue. Set your own value.`}</p>}</Card>)}
+  {banks.length>0&&<Card data-label="Bank accounts"><Takeaway>{`${usd(banks.reduce((t,b)=>t+b.balance,0))} in ${banks.length} bank ${banks.length>1?'accounts':'account'}`}</Takeaway>
+   <div className="ui-table-scroll" role="region" aria-label="Bank accounts" tabIndex={0}><table className="ui-table"><thead><tr><th>Account</th><th>Balance</th><th>As of</th></tr></thead>
+    <tbody>{banks.map(b=><tr key={b.name}><td>{b.name}</td><td>{usd(b.balance)}</td><td>{b.asof??'—'}</td></tr>)}</tbody></table></div></Card>}
+  {homes.length>0&&<Card data-label="Real estate"><Takeaway>{`${usdM(eq)} `}<Def k="equity">equity</Def>{` in ${homes.length===2?'two homes':homes.length===1?'one home':`${homes.length} homes`}${allHist?`, from ${usdM(cashIn)} cash put in`:''}`}</Takeaway>
    <div className="ui-table-scroll" role="region" aria-label="Homes" tabIndex={0}><table className="ui-table"><thead><tr><th>Home</th><th>Cash put in</th><th>Equity</th><th><Def k="irr">Per year</Def></th></tr></thead>
-    <tbody>{homes.map((h,i)=><tr key={h.name}><td>{h.name}<small>{`Bought ${Math.floor(h.yr)}`}</small></td><td>{usdK(hc[i].cash)}</td><td>{usdK(homeEq(h))}</td><td className={hc[i].r>=0?'fact-up':'fact-down'}>{pct(hc[i].r)}</td></tr>)}</tbody></table></div></Card>
-  {adv&&<Card data-label="What the advisor costs"><Takeaway>{`${usd(fees)} in `}<Def k="fee">advisor fees</Def>{` over ${years} years on Mom & Dad’s account`}</Takeaway>
+    <tbody>{homes.map((h,i)=><tr key={h.name}><td>{h.name}{h.yr!==undefined&&<small>{`Bought ${Math.floor(h.yr)}`}</small>}</td><td>{hasHistory(h)?usdK(hc[i].cash):'—'}</td><td>{usdK(homeEq(h))}</td>{hasHistory(h)?<td className={hc[i].r>=0?'fact-up':'fact-down'}>{pct(hc[i].r)}</td>:<td>—</td>}</tr>)}</tbody></table></div></Card>}
+  {adv&&data.advisor&&<Card data-label="What the advisor costs"><Takeaway>{`${usd(fees)} in `}<Def k="fee">advisor fees</Def>{` over ${years} years on Mom & Dad’s account`}</Takeaway>
    <p className="ui-caption">A what-if on past years. Not advice.</p><AdvisorChart d={data}/></Card>}
   <Disclosure variant="card" title="Fine print"><ul>
-   <li><b>This page.</b> One invented family: you and your partner, and your parents. No real people, accounts or prices. Information, not investment advice.</li>
+   <li><b>This page.</b> {data.invented===false?'Your household and the other assets you listed in your local family file. Information, not investment advice.':'One invented family: you and your partner, and your parents. No real people, accounts or prices. Information, not investment advice.'}</li>
    <li><b>Your household.</b> “You” is the same invented household as the other tabs: its balance and return since inception are read from them. Mom & Dad’s figures are invented for this demo. The family’s combined return is the two weighted by balance, an approximation.</li>
    <li><b>Who’s included.</b> Each person’s accounts come from their own exports, added with their consent. Turning someone off removes them from every figure.</li>
    <li><b>Where the family’s money is.</b><ul>
@@ -122,6 +133,6 @@ export function Family({data}:{data?:FamilyData}){
    <li><b>Real estate.</b> Value = purchase price moved forward with a public house-price index for the area (for example FHFA); the index here is invented, and the owner can type their own value. Return is on cash put in: down payment, mortgage payments (interest included) and property tax. Rent saved, insurance and repairs are left out.</li>
    <li><b>What the advisor costs.</b> Same start ten years ago in both lines, no deposits or withdrawals. Fee of 1% a year taken on the starting balance each year. 60/40 at 0.04% a year in fund costs. Yearly returns are invented. The gap mixes fees and the advisor’s picks; past years don’t predict future ones.</li>
   </ul></Disclosure>
-  <p className="small tax-foot">Invented family and figures. Information, not investment or tax advice. UFO is read-only and never moves money.</p>{tip}
+  <p className="small tax-foot">{data.invented===false?'Your own figures.':'Invented family and figures.'} Information, not investment or tax advice. UFO is read-only and never moves money.</p>{tip}
  </CardStack></>;
 }

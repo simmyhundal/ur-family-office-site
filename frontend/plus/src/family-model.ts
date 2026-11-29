@@ -1,11 +1,15 @@
 // Family (the family tab). Pure figures from an invented block in the page data; nothing here reads real accounts.
 // Ported from docs/mocks/mothership-v2.html. Information, not investment advice.
 export type Person={id:string;name:string;sub:string;accts:number};
-export type Home={p:string;name:string;yr:number;price:number;idx:number;bal:number;down:number;pay:number;payYrs:number;tax:number};
+// A home is either the demo's purchase history (price, idx, down, pay...) or a manual estimate (value only, owner-typed).
+export type Home={p:string;name:string;yr?:number;price?:number;idx?:number;value?:number;bal:number;down?:number;pay?:number;payYrs?:number;tax?:number};
+// A private business stake from the local config: value = net revenue x multiple x ownership, never an appraisal.
+export type Stake={p:string;name:string;pct:number;rev:number;mult:number;value:number;placeholder?:boolean};
+export type Bank={p:string;name:string;balance:number;asof?:string};
 export type Biz={p:string;value:number;rev:number;mult:number;cash:number;gap:number;start:number};
-export type Perf={fam:number;vti:number;mix:number};
+export type Perf={fam:number;vti:number;mix?:number};
 export type Advisor={p:string;value:number;fee:number;years:number[];gross:number[];mix:number[];mixCost:number};
-export type FamilyData={people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf:Record<string,Perf>;homes:Home[];biz:Biz;advisor:Advisor;now:number;asof?:string};
+export type FamilyData={people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf?:Record<string,Perf>;homes:Home[];biz?:Biz;stakes?:Stake[];banks?:Bank[];advisor?:Advisor;now:number;asof?:string;invented?:boolean};
 export type Selection={on:Record<string,boolean>;cash:boolean;cry:boolean};
 export const TYPES=[{k:'pub',name:'Public markets',c:'var(--a-pub)'},{k:'biz',name:'The studio',c:'var(--a-biz)'},{k:'re',name:'Real estate',c:'var(--a-re)'},{k:'cash',name:'Bank cash',c:'var(--a-cash)'},{k:'cry',name:'Crypto',c:'var(--a-cry)'}] as const;
 export type Kind=typeof TYPES[number]['k'];
@@ -20,11 +24,14 @@ export function irr(fl:[number,number][]):number{
  const f=(r:number)=>fl.reduce((s,[t,a])=>s+a/Math.pow(1+r,t),0);let lo=-.99,hi=5;if(f(lo)*f(hi)>0)return NaN;
  for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(lo)*f(m)<=0)hi=m;else lo=m;}return (lo+hi)/2;
 }
-export const homeVal=(h:Home)=>Math.round(h.price*h.idx/100)*100;
+export const homeVal=(h:Home)=>h.value??Math.round((h.price??0)*(h.idx??1)/100)*100;
 export const homeEq=(h:Home)=>homeVal(h)-h.bal;
+export const hasHistory=(h:Home)=>h.yr!==undefined&&h.down!==undefined&&h.pay!==undefined&&h.payYrs!==undefined&&h.tax!==undefined;
 export function homeCash(h:Home,now:number){
- const T=now-h.yr,fl:[number,number][]=[[0,-h.down]];let c=h.down;
- for(let k=0;k<T;k++){const part=Math.min(1,T-k),t=k+part/2;if(k<h.payYrs){fl.push([t,-h.pay*part]);c+=h.pay*part;}fl.push([t,-h.tax*part]);c+=h.tax*part;}
+ if(!hasHistory(h))return {cash:NaN,r:NaN};
+ const yr=h.yr as number,down=h.down as number,pay=h.pay as number,payYrs=h.payYrs as number,tax=h.tax as number;
+ const T=now-yr,fl:[number,number][]=[[0,-down]];let c=down;
+ for(let k=0;k<T;k++){const part=Math.min(1,T-k),t=k+part/2;if(k<payYrs){fl.push([t,-pay*part]);c+=pay*part;}fl.push([t,-tax*part]);c+=tax*part;}
  fl.push([T,homeEq(h)]);return {cash:c,r:irr(fl)};
 }
 export function bizIrr(b:Biz,now:number,sweat:boolean){
@@ -33,9 +40,12 @@ export function bizIrr(b:Biz,now:number,sweat:boolean){
  fl.push([T,b.value]);return irr(fl);
 }
 export type Amounts=Record<Kind,number>;
+export const bizValue=(d:FamilyData,p:string)=>(d.biz&&d.biz.p===p?d.biz.value:0)+(d.stakes??[]).filter(x=>x.p===p).reduce((t,x)=>t+x.value,0);
+/** The business column's label: the demo's studio, or a plain name for real stakes. */
+export const kinds=(d:FamilyData)=>TYPES.map(t=>t.k==='biz'&&!d.biz?{...t,name:'Private business'}:t);
 export function amounts(d:FamilyData,s:Selection,p:string):Amounts{
  const b=d.base[p]??{pub:0,cash:0,cry:0};
- return {pub:b.pub,biz:d.biz.p===p?d.biz.value:0,re:d.homes.filter(h=>h.p===p).reduce((t,h)=>t+homeEq(h),0),cash:s.cash?b.cash:0,cry:s.cry?b.cry:0};
+ return {pub:b.pub,biz:bizValue(d,p),re:d.homes.filter(h=>h.p===p).reduce((t,h)=>t+homeEq(h),0),cash:s.cash?b.cash:0,cry:s.cry?b.cry:0};
 }
 export const sum=(o:Record<string,number>)=>Object.values(o).reduce((a,b)=>a+b,0);
 export const people=(d:FamilyData,s:Selection)=>d.people.filter(p=>s.on[p.id]);
