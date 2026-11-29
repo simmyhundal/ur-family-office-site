@@ -746,3 +746,8 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .hero-shot .mac-wrap { position: relative; z-index: 1; }
 @media (min-width: 940px) { .try-shot { grid-area: shot; } }
 .try-shot .preview { margin-top: 0; }
+
+/* Home hero: rotating last word (2026-11-29) */
+.roi-word { display: block; width: fit-content; transition: opacity .28s ease, transform .28s ease; }
+.roi-word.out { opacity: 0; transform: translateY(.25em); }
+@media (prefers-reduced-motion: reduce) { .roi-word { transition: none; } }

@@ -115,7 +115,10 @@ test("Home leads with Plus; the free check follows with the question, not a loss
   const { readFile } = await import("node:fs/promises");
   const home = await readFile(new URL("../../site/index.html", import.meta.url), "utf8");
   const hero = home.match(/<section class="home-hero[\s\S]*?<\/section>/)[0];
-  assert.match(hero, /<h1 id="plus-h">Know what's working\. <span class="grad-text">Fix what isn't\.<\/span><\/h1>/);
+  assert.match(hero, /<h1 id="plus-h"><span class="sr-only">How's the ROI on your 401\(k\), home, startup or IRA\?<\/span>/);
+  assert.match(hero, /id="roi-word" data-words="401\(k\)\?\|home\?\|startup\?\|IRA\?">401\(k\)\?<\/span>/, "the word rotates; 401(k) shows first and without motion");
+  assert.ok(hero.match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<span class="sr-only">[\s\S]*?<\/span>/, "").replace(/<[^>]+>/g, "").split(/\s+/).length <= 14, "headline at most 14 words");
+  assert.ok(hero.match(/<p class="sub">([\s\S]*?)<\/p>/)[1].split(/\s+/).length <= 12, "one line of 12 words or fewer");
   assert.match(hero, /class="mac-wrap/);
   assert.ok(!hero.includes('id="pv"'), "the sample chart is the second section, not the hero");
   const tryS = home.match(/<section class="section plus-band" id="try"[\s\S]*?<\/section>/)[0];

@@ -84,7 +84,7 @@ test("Home shows the real Plus demo on a MacBook (not a phone) and links it as '
   const fig = home.match(/<figure class="mac-wrap[\s\S]*?<\/figure>/)[0];
   assert.match(fig, /<a class="mac" href="plus-demo\/"/); assert.match(fig, /class="mac-lid"/); assert.match(fig, /class="mac-base"/);
   assert.match(fig, /<img src="img\/plus-mac-light\.png"[^>]*width="1280" height="800"/); assert.match(fig, /srcset="img\/plus-mac-dark\.png"/);
-  assert.match(fig, /on a Mac/); assert.match(fig, /Invented household/);
+  assert.match(fig, /on a Mac/); assert.match(fig, /<span class="shot-tag">Click to see UFO Plus<\/span>/);
   assert.doesNotMatch(home.match(/<section class="section plus-band"[\s\S]*?<\/section>/)[0], /phone/i, "no phone preview of Plus (decision 0014: a Mac app)");
   assert.doesNotMatch(home, /plus-demo-(light|dark)|class="phone/);
   const css = await readFile(new URL("style.css", site), "utf8");
@@ -279,7 +279,7 @@ test("Plus buttons are marked for buying; no waitlist wording; 'portfolio' not '
 test("Home Plus band label and wording; refund policy on Terms and Pricing", async () => {
   const home = await read("");
   assert.match(home, /<span class="eyebrow">UFO PLUS: \$67\/YR<\/span>/);
-  assert.ok(!home.includes("in a Mac app") && home.includes("<p class=\"sub\">Every investment, side by side.</p>"), "owner, 2026-11-27: no 'on your Mac' on Home");
+  assert.ok(!home.includes("in a Mac app") && home.includes("<p class=\"sub\">Don't go with ur gut. Go with Ur Family Office.</p>"), "owner, 2026-11-27: no 'on your Mac' on Home");
   const terms = await read("terms/");
   assert.match(terms, /<h2>Refunds<\/h2>/);
   assert.match(terms, /Last updated November 23, 2026/);

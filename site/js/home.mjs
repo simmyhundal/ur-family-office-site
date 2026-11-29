@@ -6,6 +6,20 @@ import { previewModel, linePaths, heroAnswer, SAMPLE } from "./result.mjs";
 
 revealOnScroll();
 
+// Hero: the last word of the headline rotates through what Plus measures (401(k), home, startup, IRA).
+// Screen readers get the whole question once (sr-only); reduced motion keeps the first word.
+function rotateWord() {
+  const el = document.getElementById("roi-word");
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const words = el.dataset.words.split("|");
+  let i = 0;
+  setInterval(() => {
+    el.classList.add("out");
+    setTimeout(() => { i = (i + 1) % words.length; el.textContent = words[i]; el.classList.remove("out"); }, 280);
+  }, 2400);
+}
+rotateWord();
+
 async function preview() {
   const p = await loadPrices();
   const m = previewModel(p.data);
