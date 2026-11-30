@@ -17,7 +17,9 @@ async function pages(dir = "") {
   return out;
 }
 const PAGES = await pages();
-const read = (rel) => readFile(new URL(rel + "index.html", site), "utf8");
+// A page as a visitor reads it: the plan-name markers (scripts/sync_plan_names.py) are dropped, the names stay.
+export const plain = (html) => html.replace(/ data-plan-case="upper"/g, "").replace(/<span data-plan-name="[a-z]+">([^<]*)<\/span>/g, "$1").replace(/ data-tpl-[a-z-]+="[^"]*"/g, "").replace(/ data-plan-name="[a-z]+"/g, "");
+const read = async (rel) => plain(await readFile(new URL(rel + "index.html", site), "utf8"));
 const meta = (html, attr, key) => (html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)">`)) || [])[1];
 const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 

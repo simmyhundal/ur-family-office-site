@@ -4,6 +4,10 @@ import { mergeConfig, loadSiteConfig, DEFAULTS, headerHtml, footerHtml, nameHtml
 import { planAction, priceLabel, upgradePlanLinks, cleanPromoCode, promoCheckoutUrl, promoHtml, mountPromo, PROMO_MAX } from "../../site/js/plans.mjs";
 import { buildSignupPayload, validateSignup, submitSignup, parseParams } from "../../site/js/signup.mjs";
 
+import { readFileSync } from "node:fs";
+// Displayed plan names come from plans.json, never from a literal.
+const NAMES = Object.fromEntries(JSON.parse(readFileSync(new URL("../../site/data/plans.json", import.meta.url), "utf8")).plans.map((p) => [p.id, p.name]));
+
 test("config: defaults when empty or invalid", () => {
   const c = mergeConfig(null);
   assert.equal(c.name, DEFAULTS.name); assert.equal(c.signup_endpoint, ""); assert.deepEqual(c.checkout_urls, {});
@@ -21,8 +25,8 @@ test("config: loader falls back to defaults on failure and reads on success", as
 });
 test("header and footer render the name and links", () => {
   const cfg = mergeConfig({ name: "Renamed", contact_email: "a@example.com" });
-  const h = headerHtml(cfg, "../", "pricing");
-  assert.match(h, /href="..\/pricing\/" aria-current="page"/); assert.match(h, /Get Plus/);
+  const h = headerHtml(cfg, "../", "pricing", NAMES);
+  assert.match(h, /href="..\/pricing\/" aria-current="page"/); assert.match(h, /Get <span data-plan-name="plus">Plus<\/span>/);
   assert.match(h, /<img class="brand-mark" src="..\/img\/logo.svg"/);
   assert.match(h, /aria-label="Renamed, home"/); assert.match(h, /<span class="brand-full">Renamed<\/span>/);
   const f = footerHtml(cfg, "../");
@@ -206,8 +210,8 @@ test("the shipped site.json has the legal name, tagline and founder", async () =
 test("mailto fallback only with a contact email; subject names the plan", async () => {
   const { mailtoJoin } = await import("../../site/js/signup.mjs");
   assert.equal(mailtoJoin(""), ""); assert.equal(mailtoJoin("not-an-email"), ""); assert.equal(mailtoJoin("a@b.example?bcc=x@y.z"), "");
-  assert.equal(mailtoJoin("hello@invented.example", "plus"), "mailto:hello@invented.example?subject=Join%20the%20Plus%20list");
-  assert.equal(mailtoJoin("hello@invented.example", "nonsense"), "mailto:hello@invented.example?subject=Join%20the%20list");
+  assert.equal(mailtoJoin("hello@invented.example", "plus", NAMES), "mailto:hello@invented.example?subject=Join%20the%20Plus%20list");
+  assert.equal(mailtoJoin("hello@invented.example", "nonsense", NAMES), "mailto:hello@invented.example?subject=Join%20the%20list");
 });
 test("every page's static header and footer match what chrome.mjs renders (pages without JS, the one-file copy)", async () => {
   const { readFile } = await import("node:fs/promises");
@@ -218,7 +222,7 @@ test("every page's static header and footer match what chrome.mjs renders (pages
     "terms/index.html": ["../", "terms"], "about/index.html": ["../", "about"] };
   for (const [f, [root, key]] of Object.entries(pages)) {
     const html = await readFile(new URL(f, site), "utf8");
-    assert.ok(html.includes(`<header class="site-head">${headerHtml(cfg, root, key)}</header>`), f + " header: run node scripts/sync_site_chrome.mjs");
+    assert.ok(html.includes(`<header class="site-head">${headerHtml(cfg, root, key, NAMES)}</header>`), f + " header: run node scripts/sync_site_chrome.mjs");
     assert.ok(html.includes(`<footer class="site-foot">${footerHtml(cfg, root, key)}</footer>`), f + " footer: run node scripts/sync_site_chrome.mjs");
     assert.ok(html.includes("© 2026 Mycorrhiza Partners LLC DBA Ur Family Office"), f);
     assert.ok(!/about \d+ minutes|Running on/.test(html), f);

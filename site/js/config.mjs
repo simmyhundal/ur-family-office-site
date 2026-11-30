@@ -105,12 +105,13 @@ export function nameHtml(cfg) {
   return words.map((w) => `<b>${esc(w[0])}</b>${esc(w.slice(1))}`).join(" ");
 }
 const mark = (cfg, root, size) => `<img class="brand-mark" src="${esc(root + cfg.logo)}" alt="" width="${size}" height="${size}">`;
-export function headerHtml(cfg, root, current) {
+// `names` maps plan ids to their displayed names (site/data/plans.json); the static pages carry the same markup (scripts/sync_plan_names.py).
+export function headerHtml(cfg, root, current, names = {}) {
   const links = NAV.map(([k, label]) => `<a href="${root}${k}/"${k === current ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   return `<div class="wrap head-row">
   <a class="brand" href="${root}" aria-label="${esc(cfg.name)}, home">${mark(cfg, root, 36)}<span class="brand-word" aria-hidden="true"><span class="brand-full">${nameHtml(cfg)}</span><span class="brand-short">${esc(cfg.wordmark)}</span></span></a>
   <nav class="main-nav" aria-label="Main">${links}</nav>
-  <a class="nav-cta" href="${root}pricing/#plus">Get Plus</a>
+  <a class="nav-cta" href="${root}pricing/#plus">${names.plus ? `Get <span data-plan-name="plus">${esc(names.plus)}</span>` : "Get started"}</a>
 </div>`;
 }
 // `current` is the page's nav key; the price and cash-rate note shows only on the Try page, where the numbers are.

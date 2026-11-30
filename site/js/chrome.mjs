@@ -8,7 +8,9 @@ export const currentKey = rel.split("/")[0] || "home";
 export const cfg = await loadSiteConfig(new URL("../data/site.json", import.meta.url).href);
 const prefix = new URL("../", import.meta.url).href;
 const head = document.querySelector("header.site-head"), foot = document.querySelector("footer.site-foot");
-if (head) head.innerHTML = headerHtml(cfg, prefix, currentKey);
+export let planNames = {};
+try { planNames = Object.fromEntries((await loadJson(new URL("../data/plans.json", import.meta.url).href)).plans.map((p) => [p.id, p.name])); } catch { /* the static header stays */ }
+if (head) head.innerHTML = headerHtml(cfg, prefix, currentKey, planNames);
 if (foot) foot.innerHTML = footerHtml(cfg, prefix, currentKey);
 document.title = document.title.replace(/UFO/g, cfg.name);
 

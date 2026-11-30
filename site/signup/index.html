@@ -33,7 +33,7 @@
 <header class="site-head"><div class="wrap head-row">
   <a class="brand" href="../" aria-label="Ur Family Office, home"><img class="brand-mark" src="../img/logo.svg" alt="" width="36" height="36"><span class="brand-word" aria-hidden="true"><span class="brand-full"><b>U</b>r <b>F</b>amily <b>O</b>ffice</span><span class="brand-short">UFO</span></span></a>
   <nav class="main-nav" aria-label="Main"><a href="../try/">Try</a><a href="../pricing/">Pricing</a><a href="../about/">About</a></nav>
-  <a class="nav-cta" href="../pricing/#plus">Get Plus</a>
+  <a class="nav-cta" href="../pricing/#plus">Get <span data-plan-name="plus">Plus</span></a>
 </div></header>
 <main id="main">
 <div class="page-top mesh">
@@ -47,7 +47,7 @@
     <label>Email<input id="f-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required></label><p class="field-error" id="e-email" role="alert"></p>
     <label>I am a<select id="f-role" name="role" required><option value="">Choose…</option><option value="investor">Investor (my own money)</option><option value="student">Student</option><option value="instructor">Instructor</option><option value="other">Something else</option></select></label><p class="field-error" id="e-role" role="alert"></p>
     <label id="school-field" hidden><span>School <span class="optional">(optional)</span></span><input id="f-school" name="school" type="text" maxlength="120" autocomplete="organization"></label>
-    <label>Plan I am interested in<select id="f-plan" name="plan"><option value="">Choose…</option><option value="free">Free</option><option value="plus">Plus</option></select></label><p class="field-error" id="e-plan" role="alert"></p>
+    <label>Plan I am interested in<select id="f-plan" name="plan"><option value="">Choose…</option><option value="free" data-plan-name="free">Free</option><option value="plus" data-plan-name="plus">Plus</option></select></label><p class="field-error" id="e-plan" role="alert"></p>
     <label class="inline check"><input id="f-consent" name="consent" type="checkbox"> <span>Email me about UFO. I have read the <a href="../privacy/">privacy page</a>.</span></label><p class="field-error" id="e-consent" role="alert"></p>
     <div class="hp" aria-hidden="true"><label>Leave this empty<input id="f-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off"></label></div>
     <button type="submit" id="go">Get notified</button>
@@ -71,7 +71,7 @@
 <script type="module">import { revealOnScroll } from "../js/util.mjs"; revealOnScroll();</script>
 <script type="module" src="../js/chrome.mjs"></script>
 <script type="module">
-import { cfg } from "../js/chrome.mjs";
+import { cfg, planNames } from "../js/chrome.mjs";
 import { parseParams, buildSignupPayload, validateSignup, submitSignup, signupOutcome, mailtoJoin, showsSchool } from "../js/signup.mjs";
 const $ = (id) => document.getElementById(id);
 const pre = parseParams(location.search);
@@ -82,7 +82,7 @@ const school = () => { const on = showsSchool($("f-role").value); $("school-fiel
 $("f-role").addEventListener("change", school); school();
 if (!cfg.signup_endpoint) {
   $("go").disabled = true;
-  const href = mailtoJoin(cfg.contact_email, pre.plan);
+  const href = mailtoJoin(cfg.contact_email, pre.plan, planNames);
   if (href) { $("status").textContent = "The form is paused for a moment. Meanwhile: "; const a = document.createElement("a"); a.href = href; a.textContent = "email us to sign up"; $("status").append(a, "."); }
   else $("status").textContent = signupOutcome({ sent: false, reason: "no-endpoint" }).text;
 }

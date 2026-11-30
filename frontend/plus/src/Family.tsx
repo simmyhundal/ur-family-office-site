@@ -71,12 +71,12 @@ function AdvisorChart({d}:{d:FamilyData}){
   <div className="lc-key" aria-hidden="true"><span><i style={{background:'var(--down)'}}/>Advisor account, after fee</span><span><i style={{background:'var(--a-pub)'}}/>Same start in a 60/40 mix</span></div></>;
 }
 
-export function Family({data}:{data?:FamilyData}){
+export function Family({data,names}:{data?:FamilyData;names:{family:string;plus:string}}){
  const [sel,setSel]=useState<Selection>({on:Object.fromEntries((data?.people??[]).map(p=>[p.id,true])),cash:true,cry:true});
  const tip=useDefinitions(DEFS);
  const [ref,w]=useWidth();
  const ps=useMemo(()=>data?people(data,sel):[],[data,sel]);
- if(!data||!ps.length)return <CardStack className="ms"><PageHeader title="Family"/><Card><p className="ui-status" data-kind="missing">Family is not available for this report.</p></Card></CardStack>;
+ if(!data||!ps.length)return <CardStack className="ms"><PageHeader title={names.family}/><Card><p className="ui-status" data-kind="missing">{names.family} is not available for this report.</p></Card></CardStack>;
  const toggle=(id:string)=>setSel(s=>{const on={...s.on,[id]:!s.on[id]};return Object.values(on).some(Boolean)?{...s,on}:s;});
  const kd=kinds(data);
  const A:Record<string,Amounts>={};ps.forEach(p=>{A[p.id]=amounts(data,sel,p.id);});
@@ -94,7 +94,7 @@ export function Family({data}:{data?:FamilyData}){
  const headline=parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0];
  const toggles=(cls:string)=>data.people.map(p=><button type="button" key={p.id} className={cls} aria-pressed={!!sel.on[p.id]} onClick={()=>toggle(p.id)}><i aria-hidden="true"/>{p.name}</button>);
  return <>{data.people.length>1&&<div className="ppl" role="group" aria-label="Whose money to show"><span>Showing</span>{toggles('pt')}</div>}
- <CardStack className="ms"><PageHeader title="Family"/>
+ <CardStack className="ms"><PageHeader title={names.family}/>
   <Card data-label="Who’s included"><Takeaway>{`${headline} in ${two?'2 households':'1 household'}`}</Takeaway>
    <div className="who">{data.people.map(p=><button type="button" key={p.id} aria-pressed={!!sel.on[p.id]} onClick={()=>toggle(p.id)}><i aria-hidden="true"/><b>{p.name}</b>
     <small>{`${p.sub} · ${p.accts} accounts · ${usdK(sum(amounts(data,sel,p.id)))}`}</small></button>)}</div></Card>
@@ -123,7 +123,7 @@ export function Family({data}:{data?:FamilyData}){
    <li><b>Your household.</b> “You” is the same invented household as the other tabs: its balance and return since inception are read from them. Mom & Dad’s figures are invented for this demo. The family’s combined return is the two weighted by balance, an approximation.</li>
    <li><b>Who’s included.</b> Each person’s accounts come from their own exports, added with their consent. Turning someone off removes them from every figure.</li>
    <li><b>Where the family’s money is.</b><ul>
-    <li>Public markets: brokerage, IRA and 401(k) accounts, as in Plus.</li><li>The business is the owners’ estimate, never an appraisal by UFO.</li>
+    <li>Public markets: brokerage, IRA and 401(k) accounts, as in {names.plus}.</li><li>The business is the owners’ estimate, never an appraisal by UFO.</li>
     <li>Real estate counts equity: value minus the mortgage left. Other debts are not modeled here.</li>
     <li>Bank cash and crypto come from CSV exports; crypto is priced daily from public prices. Hiding them changes the totals on this page only.</li></ul></li>
    <li><b>How the family did.</b> Money-weighted return (IRR) of the public-market accounts, from dated deposits and withdrawals. Each benchmark gets the same money on the same dates. 60/40 = 60% VTI, 40% BND, rebalanced yearly. The business and homes have their own steps.</li>

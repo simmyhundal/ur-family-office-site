@@ -18,7 +18,7 @@ test("a family asset is marked your estimate, has no Sharpe and names a non-you 
 });
 
 test("the committed hero data has one entry per rotating word", async () => {
-  const home = await readFile(new URL("../../site/index.html", import.meta.url), "utf8");
+  const home = (await readFile(new URL("../../site/index.html", import.meta.url), "utf8")).replace(/<span data-plan-name="[a-z]+"[^>]*>([^<]*)<\/span>/g, "$1").replace(/ data-tpl-[a-z-]+="[^"]*"/g, "");  // plan-name markers dropped
   const hero = JSON.parse(await readFile(new URL("../../site/data/hero-assets.json", import.meta.url), "utf8"));
   const words = home.match(/data-words="([^"]+)"/)[1].split("|");
   assert.deepEqual(hero.words.map((w) => w.word), words);

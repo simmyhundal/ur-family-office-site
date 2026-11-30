@@ -60,8 +60,8 @@ export function signupOutcome(r) {
 }
 
 // While the form has no endpoint, a mailto link to the site's contact address (only when one is set). Nothing is sent by the page.
-export function mailtoJoin(email, plan = "") {
+export function mailtoJoin(email, plan = "", names = {}) {
   if (typeof email !== "string" || !/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(email.trim())) return "";
-  const what = PLANS.includes(plan) && plan !== "free" ? `the ${plan[0].toUpperCase()}${plan.slice(1)} list` : "the list";
+  const what = PLANS.includes(plan) && plan !== "free" && names[plan] ? `the ${names[plan]} list` : "the list";
   return `mailto:${email.trim()}?subject=${encodeURIComponent("Join " + what)}`;
 }
