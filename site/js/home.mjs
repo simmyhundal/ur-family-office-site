@@ -1,24 +1,43 @@
 // Home: the hero preview is the sample portfolio, computed at load from the same prices and the same code as Try,
 // so the two pages always agree.
 import { $, spct, money, revealOnScroll } from "./util.mjs";
-import { loadPrices } from "./data.mjs";
+import { loadPrices, getJson } from "./data.mjs";
+import { paint } from "./hero-assets.mjs";
 import { previewModel, linePaths, heroAnswer, SAMPLE } from "./result.mjs";
 
 revealOnScroll();
 
-// Hero: the last word of the headline rotates through what Plus measures (401(k), home, startup, IRA).
-// Screen readers get the whole question once (sr-only); reduced motion keeps the first word.
-function rotateWord() {
+// Hero: the last word of the headline rotates through what Plus measures (401(k), home, startup, IRA, rental condo, business),
+// and the Mac screen shows that asset against SPY (data/hero-assets.json, from the Plus demo). Screen readers get the whole
+// question once (sr-only); reduced motion keeps the first word. ?word=N starts on word N (for screenshots).
+async function hero() {
   const el = document.getElementById("roi-word");
-  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const words = el.dataset.words.split("|");
-  let i = 0;
+  if (!el) return;
+  const words = el.dataset.words.split("|"), screen = document.getElementById("hx"), link = el.closest("section")?.querySelector(".mac");
+  let items = null, bench = "SPY";
+  try {
+    const d = await getJson("hero-assets.json");
+    bench = d.benchmark;
+    items = words.map((w) => d.words.find((x) => x.word === w));
+    if (items.some((x) => !x)) items = null;
+  } catch { /* the screenshot stays */ }
+  const show = (i) => {
+    el.textContent = words[i];
+    if (!items) return;
+    paint(screen, items[i], bench);
+    if (link) link.setAttribute("href", items[i].href);
+  };
+  const start = Math.min(words.length - 1, Math.max(0, Number(new URLSearchParams(location.search).get("word")) || 0));
+  show(start);
+  if (items) screen.closest(".mac-screen").classList.add("live");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let i = start;
   setInterval(() => {
-    el.classList.add("out");
-    setTimeout(() => { i = (i + 1) % words.length; el.textContent = words[i]; el.classList.remove("out"); }, 280);
+    el.classList.add("out"); screen?.classList.add("out");
+    setTimeout(() => { i = (i + 1) % words.length; show(i); el.classList.remove("out"); screen?.classList.remove("out"); }, 280);
   }, 2400);
 }
-rotateWord();
+hero();
 
 async function preview() {
   const p = await loadPrices();

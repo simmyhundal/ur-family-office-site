@@ -6,7 +6,7 @@ import {JSDOM,VirtualConsole} from 'jsdom';
 const page=readFileSync(new URL('../../../site/plus-demo/index.html',import.meta.url),'utf8');
 const payload=page.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)![1];
 const data=JSON.parse(payload);
-const expected=['demo-taxable','demo-roth-a','demo-roth-b','demo-ira','demo-annuity'];
+const expected=['demo-taxable','demo-roth-a','demo-roth-b','demo-ira','demo-401k','demo-annuity'];
 async function until(check:()=>boolean){for(let i=0;i<100;i++){if(check())return;await new Promise(r=>setTimeout(r,20));}assert.ok(check(),'Public household did not become ready');}
 
 test('published household embeds the current shared bundle and only invented accounts',()=>{
@@ -15,7 +15,7 @@ test('published household embeds the current shared bundle and only invented acc
  const css=readFileSync(new URL('../../../src/ufo/performance/react-assets/page.css',import.meta.url),'utf8').replaceAll('</style','<\\/style');
  assert.equal(page.match(/<style id="plus-page">([\s\S]*?)<\/style>/)?.[1],css,'Rebuild the public household after changing the page styles');
  assert.match(data.demo,/invented household/);
- assert.equal(data.overview.accounts,5);
+ assert.equal(data.overview.accounts,6);
  assert.deepEqual(data.nextSteps.accounts.map((a:{id:string})=>a.id).sort(),[...expected].sort());
  assert.equal(data.benchmark,'SPY');
  assert.deepEqual(data.nextSteps.mixes.map((m:{key:string})=>m.key),[['VTI','SPY'],['VT','ACWI']].flatMap(g=>[30,60,80,100].flatMap(p=>g.map(s=>`fixed:${s}-${p}`))).concat(["QQQ","IXN","AOR","BND","BNDW"].map(s=>`fixed:${s}-100`)));
@@ -45,7 +45,7 @@ test('public household runs all three shared tabs and changes benchmark, period 
   const details=w.document.getElementById('react-details')!;
   await until(()=>!details.hidden);
   assert.match(details.textContent!,/Risk versus return/);
-  const account=details.querySelector('select[aria-label="Account"]') as HTMLSelectElement;
+  const account=details.querySelector('select[aria-label="Asset"]') as HTMLSelectElement;
   assert.ok(account.options.length>=4);account.value=account.options[1].value;account.dispatchEvent(new w.Event('change',{bubbles:true}));
   await until(()=>details.textContent!.includes(account.selectedOptions[0].textContent!));
   w.UFOBridge.navigate('next');const next=w.document.getElementById('react-next')!;

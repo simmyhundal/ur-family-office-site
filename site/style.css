@@ -751,6 +751,28 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .roi-word { display: block; width: fit-content; transition: opacity .28s ease, transform .28s ease; }
 .roi-word.out { opacity: 0; transform: translateY(.25em); }
 @media (prefers-reduced-motion: reduce) { .roi-word { transition: none; } }
+/* Hero Mac screen: a live "ROI per account vs. SPY" exhibit (site/js/hero-assets.mjs) over the screenshot, which stays as the
+   fallback. Same 16:10 box as the screenshot and one line per row, so nothing moves when the word changes. Sizes follow the screen width (cqw). */
+.mac-screen { position: relative; container-type: inline-size; }
+.hx { display: none; }
+.mac-screen.live picture { visibility: hidden; }
+.mac-screen.live .hx { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2.2cqw; padding: 5cqw 6.5cqw;
+  background: var(--surface); color: var(--ink); font-size: 3.4cqw; line-height: 1.2; text-align: left; transition: opacity .28s ease; }
+.hx.out { opacity: 0; }
+.hx > span, .hx-top > span, .hx-bar > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-top { display: flex; justify-content: space-between; gap: 2cqw; color: var(--ink-3); font-size: 2.9cqw; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.hx-name { font-weight: 700; font-size: 4cqw; color: var(--mix); }
+.hx-big { font-weight: 800; font-size: 7.6cqw; letter-spacing: -.02em; }
+.hx-big[data-tone="up"] { color: var(--good); } .hx-big[data-tone="down"] { color: var(--bench); }
+.hx-bars { display: grid; gap: 1.6cqw; }
+.hx-bar { display: grid; grid-template-columns: 36% 1fr 14%; align-items: center; gap: 2cqw; color: var(--ink-2); }
+.hx-v { text-align: right; font-weight: 700; color: var(--ink); }
+.hx-t { height: 2.6cqw; border-radius: 99px; background: var(--line); overflow: hidden; }
+.hx-t i { display: block; height: 100%; border-radius: inherit; background: var(--mix); transition: width .5s var(--ease); }
+.hx-bar[data-role="bench"] .hx-t i { background: var(--bench); }
+.hx-facts { color: var(--ink-2); font-size: 3.1cqw; }
+.hx-foot { color: var(--ink-3); font-size: 2.5cqw; }
+@media (prefers-reduced-motion: reduce) { .mac-screen.live .hx, .hx-t i { transition: none; } }
 
 /* Home hero line: "Go with ~~ur gut~~ Ur Family Office." in the wordmark's type (2026-11-29) */
 .gut-line s { text-decoration-thickness: 2px; color: var(--muted, inherit); }

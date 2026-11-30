@@ -1,9 +1,9 @@
 import {useMemo} from 'react';
 import {deriveView} from './model';
 import type {DashboardData} from './types';
-import {Card,CardStack,PageHeader,Disclosure,SelectField,tupleOptions,PeriodSelector,MetricPair,StatusMessage,Takeaway,SourceLine,compareWords} from './ui/components';
-import {TimeSeriesChart} from './ui/charts';
-import {money,percent,formatDate,periodWords} from './ui/format';
+import {Card,CardStack,PageHeader,Disclosure,SelectField,tupleOptions,PeriodSelector,StatusMessage,Takeaway,SourceLine,compareWords} from './ui/components';
+import {RoiExhibit} from './ui/roi';
+import {money,formatDate,periodWords} from './ui/format';
 type Props={data:DashboardData;benchmark:string;period:string;onBenchmark(symbol:string):void;onPeriod(key:string):void;onNavigate(tab:string):void};
 export function Overview({data,benchmark,period,onBenchmark,onPeriod}:Props){
  const view=useMemo(()=>deriveView(data,benchmark,period),[data,benchmark,period]);const o=data.overview;
@@ -12,10 +12,12 @@ export function Overview({data,benchmark,period,onBenchmark,onPeriod}:Props){
  const lede=compareWords('Your investments are',view.comparison&&view.irr!=null&&view.comparison.irr!=null?view.irr-view.comparison.irr:null,benchmark,view.annualized&&period!=='1y'?`a year ${span}`:span);
  return <CardStack className="overview">
  <PageHeader title="Overview"/>
- <Card className="overview-hero">{lede.tone!=='neutral'||view.comparison?.irr!=null&&view.irr!=null?<Takeaway tone={lede.tone}>{lede.text}</Takeaway>:null}<div className="ui-headline-controls"><h2>{o.accounts} {o.accounts===1?'account':'accounts'}</h2><SelectField label="Benchmark" tone="benchmark" hideLabel value={benchmark} options={tupleOptions(data.benchmarks)} onChange={onBenchmark}/></div>
- <MetricPair left={{label:'Your investments',hideLabel:true,value:money(view.value),detail:<span className="portfolio-irr" aria-label={`${view.annualized?'Annual':'Period'} IRR ${percent(view.irr,true)}`}>{percent(view.irr,true)}</span>}} right={{label:benchmark,hideLabel:true,tone:'benchmark',value:money(view.comparison?.value),detail:<span aria-label={`${view.annualized?'Annual':'Period'} IRR ${percent(view.comparison?.irr,true)}`}>{percent(view.comparison?.irr,true)}</span>}}/>
- <PeriodSelector value={period} onChange={onPeriod}/>
- <TimeSeriesChart label="Portfolio and benchmark value over the selected period" resetKey={period+'/'+benchmark} dates={view.months} zeroBaseline={period==='inception'||period==='all'} series={view.series.map((s,i)=>({key:s.key,label:i?`${s.key} · same payments`:'Your portfolio',role:i?'benchmark':'portfolio',values:s.values,estimated:i?undefined:view.estimated}))}/>
+ <Card className="overview-hero" data-label={`Your portfolio vs. ${benchmark}`}>{lede.tone!=='neutral'||view.comparison?.irr!=null&&view.irr!=null?<Takeaway tone={lede.tone}>{lede.text}</Takeaway>:null}<div className="ui-headline-controls"><h2>{o.accounts} {o.accounts===1?'account':'accounts'}</h2><SelectField label="Benchmark" tone="benchmark" hideLabel value={benchmark} options={tupleOptions(data.benchmarks)} onChange={onBenchmark}/></div>
+ <RoiExhibit layout="value" benchmark={benchmark} own={{value:view.value,irr:view.irr,basis:view.annualized?'/year':undefined}} bench={{value:view.comparison?.value,irr:view.comparison?.irr}}
+  between={<PeriodSelector value={period} onChange={onPeriod}/>}
+  chart={{label:'Portfolio and benchmark value over the selected period',resetKey:period+'/'+benchmark,dates:view.months,zeroBaseline:period==='inception'||period==='all',
+   ownKey:view.series[0]?.key,ownLabel:'Your portfolio',own:view.series[0]?.values??[],estimated:view.estimated,
+   benchKey:view.series[1]?.key,benchLabel:`${view.series[1]?.key} · same payments`,bench:view.series[1]?.values}}/>
  <SourceLine>your account histories and statements; {benchmark} month-end prices with dividends reinvested. IRR {view.annualized?'a year':'for the period'}, same deposits and withdrawals for both.</SourceLine>
  </Card>
  {view.sources&&<Card className="overview-sources" aria-labelledby="overview-sources-heading"><h2 id="overview-sources-heading">Where your money came from</h2><p className="ui-caption">Your accounts only, {span}.</p>{(()=>{

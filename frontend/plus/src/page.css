@@ -1,6 +1,6 @@
 @import "./tax.css";
 @import "./family.css";
-/* The Plus page styles ("Exhibit"): consulting-report discipline. Numbered exhibits, a crisp grotesque, a headline that
+/* The Plus page styles ("Exhibit"): consulting-report discipline. Unnumbered exhibits, a crisp grotesque, a headline that
    states the takeaway, a source line under every exhibit. White page, black rules, colour only where it carries meaning.
    Inlined in <head> after the dashboard's own styles; :root:root outranks its :root:not([data-theme=light]) dark rules.
    No web fonts: system stacks only (the page makes no network requests). */
@@ -30,7 +30,7 @@
  & .tabs button{flex:1;min-width:0;min-height:52px;border-radius:0;font-size:11px;font-weight:500;color:var(--ink-3);font-family:var(--t-body)}
  & .tabs button[aria-current=page]{background:none;color:var(--accent)}
  & .view{animation:none}
- & .plus-ui{--ui-radius:var(--t-radius);--ui-gap:var(--t-gap);--ui-pad:var(--t-pad);font-size:15px;color:var(--ink);counter-reset:exhibit}
+ & .plus-ui{--ui-radius:var(--t-radius);--ui-gap:var(--t-gap);--ui-pad:var(--t-pad);font-size:15px;color:var(--ink);}
  & .plus-ui .ui-card{box-shadow:none;background:var(--t-card-bg,var(--surface));border:var(--t-card-border,0);border-radius:var(--t-radius);display:flex;flex-direction:column}
  & .plus-ui .ui-card>*{margin-top:0}
  & .plus-ui .ui-card>*+*{margin-top:14px}
@@ -115,7 +115,8 @@
 :root:root[data-theme=dark]{color-scheme:dark;--bg:#0e1116;--surface:#0e1116;--surface-2:#1a1f27;--ink:#f2f4f7;--ink-2:#c3c9d3;--ink-3:#98a2b3;--line:#262c36;--line-2:#363d4a;--accent:#a593ff;--accent-2:#c3b8ff;--accent-soft:#25214a;--accent-ink:#0e1116;--bench:#f59a4d;--up:#47cd89;--up-soft:#10291d;--down:#ff8a80;--down-soft:#33191b;--warn:#f0c560;--warn-soft:#30280f;--k0:#a593ff;--c0:#a593ff;--k3:#f0b04a;--k5:#7d8696;--t-rule:#363d4a;--t-th-rule:#f2f4f7;--t-period:#f2f4f7;--t-nav-mark:#f2f4f7}
 :root:root{
  & .plus-ui section.ui-card{border-top:2px solid var(--ink);padding-top:14px}
- & .plus-ui section.ui-card::before{counter-increment:exhibit;content:"Exhibit " counter(exhibit);order:-3;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+ /* No numbered "Exhibit N" labels: a card shows its own short descriptive label (data-label) where it has one. */
+ & .plus-ui section.ui-card[data-label]::before{content:attr(data-label);order:-3;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
  & .plus-ui .ui-card-header h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:650}
  & .plus-ui details.ui-card{border-top:1px solid var(--t-rule)}
  & .plus-ui .ui-disclosure.ui-card>summary{padding:12px 0}

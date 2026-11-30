@@ -1,11 +1,13 @@
 import {useMemo,useState} from 'react';
 import {selectedRisk,selectedStats,type DetailsData,latestValue,type Stats} from './details-model';
 import type {DashboardData} from './types';
-import {Card,CardStack,CardHeader,PageHeader,SelectField,tupleOptions,PeriodSelector,Metric,MetricPair,ComparisonSummary,Disclosure,DataTable,DataCoverage,StatusMessage,Legend,DivergingBars,Takeaway,SourceLine,compareWords} from './ui/components';
-import {TimeSeriesChart,RiskScatterChart,type ScatterPoint} from './ui/charts';
+import {hasFamily,type FamilyAsset} from './family-model';
+import {Card,CardStack,CardHeader,PageHeader,SelectField,tupleOptions,PeriodSelector,Metric,Disclosure,DataTable,DataCoverage,StatusMessage,Legend,DivergingBars,Takeaway,SourceLine,compareWords} from './ui/components';
+import {RiskScatterChart,type ScatterPoint} from './ui/charts';
+import {RoiExhibit,type RoiChart} from './ui/roi';
 import {money,percent,decimal,comparisonTone,formatDate,periodWords} from './ui/format';
 type Props={data:DashboardData&DetailsData;benchmark:string;period:string;onBenchmark(symbol:string):void;onPeriod(key:string):void;onNavigate(tab:string):void};
-function ValueChart({stats,label,benchmark}:{stats:Stats;label:string;benchmark:string}){const c=stats.chart;return c?<TimeSeriesChart label={`${label} value and ${benchmark} comparison over time`} dates={c.months} series={[{key:label,label,role:'portfolio',values:c.values,estimated:c.estimated,quality:c.estimated?undefined:'estimated'},{key:benchmark,label:`${benchmark} · same cash flows`,role:'benchmark',values:c.bench}]}/>:<StatusMessage kind="missing">Value history is unavailable for this period.</StatusMessage>;}
+function valueChart(stats:Stats,label:string,benchmark:string):RoiChart|null{const c=stats.chart;return c?{label:`${label} value and ${benchmark} comparison over time`,dates:c.months,ownLabel:label,own:c.values,estimated:c.estimated,quality:c.estimated?undefined:'estimated',benchKey:benchmark,benchLabel:`${benchmark} · same cash flows`,bench:c.bench}:null;}
 function RiskChart({data,period,benchmark}:{data:DetailsData;period:string;benchmark:string}){
  const r=selectedRisk(data,period,benchmark),accounts=r.accounts.filter(q=>Number.isFinite(q.vol)&&Number.isFinite(q.ret)&&q.vol>=0),portfolio=r.portfolio,bp=r.benchmark;
  const points=[...accounts,...(portfolio?[portfolio]:[]),...(bp?[bp]:[])],excluded=r.excluded.filter(q=>q[2]==='account');
@@ -23,8 +25,21 @@ function RiskChart({data,period,benchmark}:{data:DetailsData;period:string;bench
  {!!excluded.length&&<Disclosure title={`Data not included (${excluded.length})`}><ul>{excluded.map(q=><li key={q[0]}>{q[0]}: {q[1]}</li>)}</ul></Disclosure>}
  </Card>;
 }
+// A family asset (Family plan only): value is the owner's estimate; IRR and the benchmark's IRR come from the same dated money in Python.
+// No monthly values, so no Sharpe and no value chart (Fine print says so). Banks show value only.
+function AssetView({a,benchmark}:{a:FamilyAsset;benchmark:string}){
+ const b=a.bench?.[benchmark],since=a.since?` since ${a.since.slice(0,4)}`:'';
+ const label=a.kind==='bank'?'Balance':a.kind==='crypto'?'Value':a.kind==='business'?'Value · your estimate':'Equity · your estimate';
+ return <><Metric label={label} value={money(a.value)}/>
+ {a.kind==='bank'?<p className="ui-caption">Value only: cash has no market return to compare.</p>:a.irr==null?<StatusMessage kind="missing">No purchase history yet: value only.</StatusMessage>:<>
+ <RoiExhibit layout="irr" benchmark={benchmark} own={{irr:a.irr,basis:'/year',since}} bench={{irr:b?.irr}} showExcess excess={b?.excess} missing={<StatusMessage kind="missing">{b?.note??`No ${benchmark} comparison for this asset.`}</StatusMessage>}/>
+ {a.rent_saved&&<p className="ui-caption">{`Counts ${a.rent_saved.estimated?'estimated rent saved':'your rent saved'}: ${money(a.rent_saved.monthly)}/month today.`}</p>}</>}</>;
+}
+export const assetKey=(a:FamilyAsset)=>`asset:${a.id}`;
+function initialSelection(keys:string[]):string|undefined{const h=typeof location==='undefined'?'':decodeURIComponent(location.hash);const m=h.match(/^#details\/(.+)$/);return m&&keys.includes(m[1])?m[1]:undefined;}
 export function Details({data,benchmark,period,onBenchmark,onPeriod}:Props){
- const accounts=(data.entities??[]).filter(e=>e.kind==='account'),[selected,setSelected]=useState(accounts[0]?.label??''),entity=accounts.find(e=>e.label===selected)??accounts[0];
+ const accounts=(data.entities??[]).filter(e=>e.kind==='account'),assets=hasFamily(data)?data.family.assets??[]:[];
+ const [selected,setSelected]=useState(()=>initialSelection([...accounts.map(e=>e.label),...assets.map(assetKey)])??accounts[0]?.label??''),asset=assets.find(a=>assetKey(a)===selected),entity=asset?undefined:accounts.find(e=>e.label===selected)??accounts[0];
  const rows=useMemo(()=>accounts.map(entity=>({entity,stats:selectedStats(entity,period,benchmark,data.benchmark)})),[accounts,period,benchmark,data.benchmark]);
  const shown=entity?selectedStats(entity,period,benchmark,data.benchmark):null;
  const ahead=rows.filter(r=>r.stats?.excess!=null&&comparisonTone(r.stats.excess)==='up').length,compared=rows.filter(r=>r.stats?.excess!=null).length;
@@ -37,15 +52,14 @@ export function Details({data,benchmark,period,onBenchmark,onPeriod}:Props){
  {benchmark!==data.benchmark&&rows.some(r=>r.stats?.bench_irr==null)&&<StatusMessage kind="missing">Some accounts lack this comparison.</StatusMessage>}<SourceLine>your account histories and statements; {benchmark} month-end prices. Excess is IRR minus {benchmark} IRR with the same payments.</SourceLine></Card>
  <Card className="details-excess">{best&&<Takeaway tone={comparisonTone(best.stats!.excess)}>{compareWords(best.entity.label+' is',best.stats!.excess,benchmark,!best.stats!.cum&&period!=='1y'?`a year ${periodWords(period)}`:periodWords(period)).text}</Takeaway>}<CardHeader title="Excess IRR"/>{rows.some(r=>r.stats?.excess!=null)?<DivergingBars label="Excess IRR relative to benchmark zero; exact values are listed in Account performance" rows={rows.filter(r=>r.stats?.excess!=null).sort((a,b)=>b.stats!.excess!-a.stats!.excess!).map(r=>({label:r.entity.label,value:r.stats!.excess,comparison:true}))}/>:<StatusMessage kind="missing">Not available for this period.</StatusMessage>}</Card>
  <RiskChart data={data} period={period} benchmark={benchmark}/>
- <Card id="solo-account-analysis" className="details-solo"><CardHeader title="Individual accounts"/>{accounts.length?<SelectField label="Account" tone="portfolio" value={entity?.label??''} onChange={setSelected} options={accounts.map(e=>({value:e.label,label:e.label}))}/>:<StatusMessage kind="missing">No account has enough history yet. Add a statement in the UFO app, then refresh.</StatusMessage>}
+ <Card id="solo-account-analysis" className="details-solo"><CardHeader title={`ROI per account vs. ${benchmark}`}/>{accounts.length||assets.length?<SelectField label={assets.length?'Asset':'Account'} tone="portfolio" value={asset?assetKey(asset):entity?.label??''} onChange={setSelected} options={[...accounts.map(e=>({value:e.label,label:e.label,group:assets.length?'Investment accounts':undefined})),...assets.map(a=>({value:assetKey(a),label:a.p==='you'||!a.owner?a.name:`${a.name} · ${a.owner}`,group:'Family assets'}))]}/>:<StatusMessage kind="missing">No account has enough history yet. Add a statement in the UFO app, then refresh.</StatusMessage>}
  {entity&&<>{entity.history_incomplete?<StatusMessage kind="estimated">Latest statement value {money(entity.statement_value)} as of {formatDate(entity.as_of,'day')}. Comparison waits for complete history.</StatusMessage>:entity.error||!shown?<StatusMessage kind="missing">Not enough history for this period. Latest value: {money(latestValue(entity))}.</StatusMessage>:<>
  <Metric label="Account value" value={money(shown.value)}/><DataCoverage to={shown.thru??entity.as_of}/>
- <MetricPair left={{label:'IRR',value:percent(shown.irr,true),basis:shown.cum?'for this period':'/year'}} right={{label:`${benchmark} IRR`,tone:'benchmark',value:percent(shown.bench_irr,true),basis:shown.cum?'for this period':'/year'}}/>
- <ComparisonSummary difference={shown.excess}>Excess {percent(shown.excess,true)}</ComparisonSummary>
- <ValueChart stats={shown} label={entity.label} benchmark={benchmark}/>
+ <RoiExhibit layout="irr" benchmark={benchmark} own={{irr:shown.irr,basis:shown.cum?'for this period':'/year'}} bench={{irr:shown.bench_irr}} showExcess excess={shown.excess} chart={valueChart(shown,entity.label,benchmark)}/>
  <Disclosure title="More figures"><p>Time-weighted return {percent(shown.twr,true)} · Sharpe {decimal(shown.sharpe)} · Worst fall {percent(shown.dd)}</p><p>{shown.exact?'IRR from dated payments and the reported value.':'Some past values are estimated.'} {entity.stale?'Statement may be old.':''} {entity.unreconciled?'Statement values do not reconcile.':''}</p>{!!entity.flags?.length&&<ul>{entity.flags.map((f,i)=><li key={i}>{f}</li>)}</ul>}</Disclosure>
  </>}</>}
+ {asset&&<AssetView a={asset} benchmark={benchmark}/>}
  </Card>
- <Disclosure title="Fine print" variant="card"><p>Excess IRR: the account’s IRR minus the benchmark’s, with the same payments. Periods under a year are cumulative. Short purple dashes: estimated history.</p></Disclosure>
+ <Disclosure title="Fine print" variant="card"><p>Excess IRR: the account’s IRR minus the benchmark’s, with the same payments. Periods under a year are cumulative. Short purple dashes: estimated history.</p>{assets.length>0&&<p>Family assets: home and business values are your estimate; crypto is valued at public prices. IRR is since purchase, from the dated money put in (down payment, mortgage payments and property tax; a rental’s net rent and a lived-in home’s rent saved count as money out; a business counts pay given up) and today’s value; {benchmark} gets the same money on the same dates. The period buttons don’t apply to them. Sharpe and value chart for homes and businesses: n/a: no market prices. Bank accounts show value only.</p>}{assets.some(a=>a.rent_saved?.estimated)&&<p>Estimated rent saved: 0.4% of the home’s value a month (about 5% a year), using the value each year. Type your own in the family file (rent_saved_monthly).</p>}</Disclosure>
  </CardStack>;
 }

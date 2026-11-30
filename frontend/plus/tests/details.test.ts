@@ -51,3 +51,27 @@ test('an account whose statements do not reconcile says so instead of showing ba
  assert.match(d,/Statements don’t match the history/);
  assert.equal((d.match(/Statements don’t match/g)??[]).length,1);
 });
+
+// ROI per account with Family-plan data: family assets are grouped in the picker and graded like accounts. Invented figures.
+const fam={people:[{id:'you',name:'You'},{id:'par',name:'Mom & Dad'}],homes:[],base:{},now:2026.9,assets:[
+ {id:'home-test-flat',kind:'home',name:'Test flat',p:'you',owner:'You',value:140000,irr:.071,since:'2020-07-01',bench:{IDX:{irr:.09,excess:-.019,end:150000}}},
+ {id:'business-test-shop',kind:'business',name:'Test shop',p:'par',owner:'Mom & Dad',value:400000,irr:.2,since:'2019-01-01',bench:{IDX:{irr:null,excess:null,end:null,note:'No IDX prices back to 2019.'}}},
+ {id:'bank-test-savings',kind:'bank',name:'Test savings',p:'you',owner:'You',value:5000}]};
+test('ROI per account has a real title and Plus-only data has no family group',()=>{
+ const d=renderToStaticMarkup(React.createElement(Details,{data:{...base,entities:[entity]} as never,benchmark:'IDX',period:'1y',onBenchmark:noop,onPeriod:noop,onNavigate:noop}));
+ assert.match(d,/<h2>ROI per account vs\. IDX<\/h2>/);assert.doesNotMatch(d,/Family assets|optgroup/);assert.doesNotMatch(d,/<h2>Exhibit \d+<\/h2>/);
+});
+test('family assets are grouped in the picker and show value, IRR, benchmark IRR and excess',()=>{
+ const g=globalThis as {location?:{hash:string}};const old=g.location;
+ const render=(hash:string)=>{g.location={hash};try{return renderToStaticMarkup(React.createElement(Details,{data:{...base,entities:[entity],family:fam} as never,benchmark:'IDX',period:'1y',onBenchmark:noop,onPeriod:noop,onNavigate:noop}));}finally{g.location=old;}};
+ const home=render('#details/asset:home-test-flat');
+ assert.match(home,/<optgroup label="Investment accounts">/);assert.match(home,/<optgroup label="Family assets">/);assert.match(home,/Test shop · Mom &amp; Dad/);
+ assert.match(home,/Equity · your estimate/);assert.match(home,/\$140,000/);assert.match(home,/7\.1%/);assert.match(home,/9\.0%/);assert.match(home,/Excess -1\.9%/);
+ assert.match(home,/n\/a: no market prices/);assert.doesNotMatch(home,/ui-chart/);
+ assert.match(render('#details/asset:business-test-shop'),/No IDX prices back to 2019\./);
+ const bank=render('#details/asset:bank-test-savings');assert.match(bank,/Balance/);assert.match(bank,/Value only/);assert.doesNotMatch(bank,/<p class="ui-comparison/);
+});
+test('no numbered "Exhibit N" labels anywhere in the Plus styles',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(const f of ['page.css','tax.css','family.css'])assert.doesNotMatch(readFileSync(new URL(`../src/${f}`,import.meta.url),'utf8'),/counter\(exhibit\)|"Exhibit "/,f);
+});

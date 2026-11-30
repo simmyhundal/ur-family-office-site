@@ -98,7 +98,7 @@ function Replay({n,mix,chosen,accounts}:{n:NextPayload;mix?:Mix;chosen:string[];
  const swap=g&&mix&&picked.length?swappedHousehold(g,moves,mix.key,chosen):undefined,changed=swap?.used.length?swap:undefined;
  const name=(id:string)=>accounts.find(a=>a.id===id)?.label??id,quality=n.estimated?'estimated' as const:'observed' as const;
  const now=g?g.values.at(-1):n.today?.total,after=changed?.values.at(-1);
- return <Card className="ui-replay" aria-label="Your portfolio, replayed with the same deposits and withdrawals">
+ return <Card className="ui-replay" data-label="Your portfolio, replayed" aria-label="Your portfolio, replayed with the same deposits and withdrawals">
  {changed&&mix?<><MetricPair left={{label:'Your portfolio',value:money(now)}} right={{label:'With the change',tone:'proposal',value:money(after)}}/>
   <ComparisonSummary difference={(after??0)-(now??0)} tolerance={.5}>{money(Math.abs((after??0)-(now??0)))} {(after??0)>=(now??0)?'more':'less'} in this replay</ComparisonSummary></>
   :<div className="ui-metric-pair"><Metric label="Your portfolio" value={money(now)}/></div>}

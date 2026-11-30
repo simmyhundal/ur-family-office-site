@@ -2,14 +2,20 @@
 // Ported from docs/mocks/mothership-v2.html. Information, not investment advice.
 export type Person={id:string;name:string;sub:string;accts:number};
 // A home is either the demo's purchase history (price, idx, down, pay...) or a manual estimate (value only, owner-typed).
-export type Home={p:string;name:string;yr?:number;price?:number;idx?:number;value?:number;bal:number;down?:number;pay?:number;payYrs?:number;tax?:number};
+// A rental also has rent: a year's rent received, net of costs; it counts as money out of the home.
+// A home you live in saves rent: rent_saved_monthly as typed, else 0.4% of its value a month (src/ufo/family.py rent_saved_at).
+export type Home={p:string;name:string;yr?:number;price?:number;idx?:number;value?:number;bal:number;down?:number;pay?:number;payYrs?:number;tax?:number;rent?:number;rent_saved_monthly?:number};
 // A private business stake from the local config: value = net revenue x multiple x ownership, never an appraisal.
 export type Stake={p:string;name:string;pct:number;rev:number;mult:number;value:number;placeholder?:boolean};
 export type Bank={p:string;name:string;balance:number;asof?:string};
-export type Biz={p:string;value:number;rev:number;mult:number;cash:number;gap:number;start:number};
+export type Biz={p:string;name?:string;value:number;rev:number;mult:number;cash:number;gap:number;start:number};
 export type Perf={fam:number;vti:number;mix?:number};
 export type Advisor={p:string;value:number;fee:number;years:number[];gross:number[];mix:number[];mixCost:number};
-export type FamilyData={people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf?:Record<string,Perf>;homes:Home[];biz?:Biz;stakes?:Stake[];banks?:Bank[];advisor?:Advisor;now:number;asof?:string;invented?:boolean};
+/** One asset outside the investment accounts, graded in Python (src/ufo/family.py asset_rows) with the same IRR and
+ * benchmark functions as an account. bench: per benchmark symbol. Banks carry value only. */
+export type AssetBench={irr:number|null;excess:number|null;end:number|null;note?:string};
+export type FamilyAsset={id:string;kind:'home'|'rental'|'business'|'bank'|'crypto';name:string;p:string;owner:string;value:number;irr?:number|null;since?:string;put_in?:number;rent_saved?:{monthly:number;estimated:boolean};bench?:Record<string,AssetBench>;asof?:string};
+export type FamilyData={assets?:FamilyAsset[];crypto?:{p:string;name:string;flows:[string,number][];value:number}[];people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf?:Record<string,Perf>;homes:Home[];biz?:Biz;stakes?:Stake[];banks?:Bank[];advisor?:Advisor;now:number;asof?:string;invented?:boolean};
 export type Selection={on:Record<string,boolean>;cash:boolean;cry:boolean};
 export const TYPES=[{k:'pub',name:'Public markets',c:'var(--a-pub)'},{k:'biz',name:'The studio',c:'var(--a-biz)'},{k:'re',name:'Real estate',c:'var(--a-re)'},{k:'cash',name:'Bank cash',c:'var(--a-cash)'},{k:'cry',name:'Crypto',c:'var(--a-cry)'}] as const;
 export type Kind=typeof TYPES[number]['k'];
@@ -27,11 +33,17 @@ export function irr(fl:[number,number][]):number{
 export const homeVal=(h:Home)=>h.value??Math.round((h.price??0)*(h.idx??1)/100)*100;
 export const homeEq=(h:Home)=>homeVal(h)-h.bal;
 export const hasHistory=(h:Home)=>h.yr!==undefined&&h.down!==undefined&&h.pay!==undefined&&h.payYrs!==undefined&&h.tax!==undefined;
+export const RENT_SAVED_RATE=.004;
+/** A month's rent saved t years after purchase: the typed figure, or 0.4% of the value then (price grown evenly to today's). */
+export function rentSavedAt(h:Home,t:number,T:number){
+ if(h.rent_saved_monthly!=null)return h.rent_saved_monthly;
+ const v=homeVal(h);return RENT_SAVED_RATE*(h.price&&T>0?h.price*Math.pow(v/h.price,t/T):v);
+}
 export function homeCash(h:Home,now:number){
  if(!hasHistory(h))return {cash:NaN,r:NaN};
  const yr=h.yr as number,down=h.down as number,pay=h.pay as number,payYrs=h.payYrs as number,tax=h.tax as number;
  const T=now-yr,fl:[number,number][]=[[0,-down]];let c=down;
- for(let k=0;k<T;k++){const part=Math.min(1,T-k),t=k+part/2;if(k<payYrs){fl.push([t,-pay*part]);c+=pay*part;}fl.push([t,-tax*part]);c+=tax*part;}
+ for(let k=0;k<T;k++){const part=Math.min(1,T-k),t=k+part/2;if(k<payYrs){fl.push([t,-pay*part]);c+=pay*part;}fl.push([t,-tax*part]);c+=tax*part;fl.push([t,(h.rent?h.rent:12*rentSavedAt(h,t,T))*part]);}
  fl.push([T,homeEq(h)]);return {cash:c,r:irr(fl)};
 }
 export function bizIrr(b:Biz,now:number,sweat:boolean){
