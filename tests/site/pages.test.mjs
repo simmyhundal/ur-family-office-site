@@ -222,10 +222,10 @@ test("word budget: Home ≤ 220, Sign up ≤ 100, Try ≤ 240 (issue 239)", asyn
 test("Pricing: at most 200 visible words (page text plus the plan cards incl. the refund policy), two FAQ questions, no Scheduler plan", async () => {
   const html = await read("pricing/");
   const { plans } = JSON.parse(await readFile(new URL("data/plans.json", site), "utf8"));
-  assert.deepEqual(plans.map((p) => p.id), ["free", "plus"]);
+  assert.deepEqual(plans.map((p) => p.id), ["free", "plus", "family"], "owner, 2026-11-29: list the Family tier");
   const main = html.match(/<main[\s\S]*<\/main>/)[0].replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<svg[\s\S]*?<\/svg>/g, " ");
   const text = main.replace(/<[^>]+>/g, " ").replace("Loading plans…", " ");
-  const cards = plans.map((p) => [p.status, p.name, p.price, p.blurb, ...p.features, p.teaser ? `See what ${p.name} looks like →` : "", p.id === "free" ? "Try it free" : "Get Plus"].join(" ")).join(" ");
+  const cards = plans.map((p) => [p.status, p.name, p.price, p.blurb, ...p.features, p.teaser ? `See the ${p.name} demo →` : "", p.id === "free" ? "Try it free" : "Get Plus"].join(" ")).join(" ");
   const words = (text + " " + cards).split(/\s+/).filter(Boolean).length;
   assert.ok(words <= 200, `Pricing has ${words} words`);
   assert.equal((html.match(/<h3>/g) || []).length, 2);
@@ -279,7 +279,7 @@ test("Plus buttons are marked for buying; no waitlist wording; 'portfolio' not '
 test("Home Plus band label and wording; refund policy on Terms and Pricing", async () => {
   const home = await read("");
   assert.match(home, /<span class="eyebrow">UFO PLUS: \$67\/YR<\/span>/);
-  assert.ok(!home.includes("in a Mac app") && home.includes("<p class=\"sub\">Don't go with ur gut. Go with Ur Family Office.</p>"), "owner, 2026-11-27: no 'on your Mac' on Home");
+  assert.ok(!home.includes("in a Mac app") && home.includes('Go with <s>ur gut</s> <span class="brand-word"><b>U</b>r <b>F</b>amily <b>O</b>ffice</span>.'), "owner, 2026-11-27: no 'on your Mac' on Home");
   const terms = await read("terms/");
   assert.match(terms, /<h2>Refunds<\/h2>/);
   assert.match(terms, /Last updated November 23, 2026/);

@@ -84,7 +84,7 @@ try {
     const featured = p.status === "available";
     return `<article id="${esc(p.id)}" class="plan reveal in${featured ? " featured" : ""}" aria-label="${esc(p.name)}: ${esc(priceLabel(p))}">${featured ? '<span class="plan-badge">Start here</span>' : ""}
       <div class="plan-tags"><span class="plan-status${on}">${esc(st)}</span>${clearanceHtml(p)}</div><h2>${esc(p.name)}</h2>
-      ${bigPrice(p)}<p class="blurb">${esc(p.blurb)}${/^#[a-z-]+$/.test(p.teaser || "") ? ` <a class="teaser" href="../${p.teaser}">See what ${esc(p.name)} looks like →</a>` : ""}</p>
+      ${bigPrice(p)}<p class="blurb">${esc(p.blurb)}${/^[a-z-]+\/(#[a-z-]+)?$/.test(p.teaser || "") ? ` <a class="teaser" href="../${p.teaser}">See the ${esc(p.name)} demo →</a>` : ""}</p>
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
       <div class="plan-foot"><a class="btn${featured ? "" : " ghost"}" href="${esc(a.href)}"${ext}>${esc(a.label)}</a>${a.mode === "checkout" && cfg.show_code_box ? `<div class="promo" data-checkout="${esc(a.href)}" hidden></div>` : ""}${p.wink ? `<p class="wink">${esc(p.wink)}</p>` : ""}</div></article>`;
   }).join("");

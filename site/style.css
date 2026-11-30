@@ -67,7 +67,7 @@ img { max-width: 100%; }
 .brand-mark { display: block; width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 6px 16px -6px rgba(91, 63, 224, .55); transition: transform .4s var(--ease); flex: none; }
 .brand:hover .brand-mark { transform: translateY(-2px) rotate(-6deg); }
 /* The name beside the logo: "Ur Family Office" with U, F and O in the accent colour; "UFO" alone on narrow phones. */
-.brand-word { font-weight: 760; font-size: 1.12rem; letter-spacing: -0.015em; color: var(--ink); line-height: 1.1; white-space: nowrap; }
+.brand-word { font-weight: 420; font-size: 1.12rem; letter-spacing: -0.015em; color: var(--ink); line-height: 1.1; white-space: nowrap; }
 .brand-word b { color: var(--accent); font-weight: 820; }
 .brand-short { display: none; }
 .brand-short { color: var(--accent); font-weight: 820; letter-spacing: .06em; }
@@ -625,7 +625,7 @@ h3 { font-weight: 650; letter-spacing: -0.005em; }
 .brand { border-radius: 2px; }
 .brand-mark { box-shadow: none; border-radius: 8px; }
 .brand:hover .brand-mark { transform: none; }
-.brand-word { font-weight: 700; letter-spacing: -0.01em; }
+.brand-word { font-weight: 420; letter-spacing: -0.01em; }
 .main-nav { gap: 18px; }
 .main-nav a { border-radius: 0; padding: 8px 2px; font-weight: 500; border-bottom: 2px solid transparent; }
 .main-nav a:hover { background: none; color: var(--ink); }
@@ -751,3 +751,10 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .roi-word { display: block; width: fit-content; transition: opacity .28s ease, transform .28s ease; }
 .roi-word.out { opacity: 0; transform: translateY(.25em); }
 @media (prefers-reduced-motion: reduce) { .roi-word { transition: none; } }
+
+/* Home hero line: "Go with ~~ur gut~~ Ur Family Office." in the wordmark's type (2026-11-29) */
+.gut-line s { text-decoration-thickness: 2px; color: var(--muted, inherit); }
+.gut-line .brand-word { font-size: inherit; white-space: nowrap; }
+
+/* Pricing: three plans in one row on desktop (Family added 2026-11-29) */
+@media (min-width: 1000px) { .plans { grid-template-columns: repeat(3, minmax(0, 320px)); } }

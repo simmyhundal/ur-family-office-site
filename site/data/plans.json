@@ -27,10 +27,26 @@
         "Everything in Free"
       ],
       "checkout_url": "",
-      "teaser": "#plus",
+      "teaser": "plus-demo/",
       "tax_included": true,
       "clearance": "Area 67",
       "wink": "Your accounts, declassified."
+    },
+    {
+      "id": "family",
+      "name": "Family",
+      "price": "Later",
+      "status": "later",
+      "blurb": "For the whole family.",
+      "features": [
+        "Several people and households",
+        "Homes, rentals and company stakes, with returns",
+        "Bank accounts too",
+        "Everything in Plus"
+      ],
+      "checkout_url": "",
+      "teaser": "plus-demo/#family",
+      "tax_included": true
     }
   ]
 }
