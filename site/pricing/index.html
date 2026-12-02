@@ -38,7 +38,7 @@
 <main id="main">
 <div class="page-top mesh">
   <div class="wrap">
-    <div class="page-head center"><span class="eyebrow">Pricing</span><h1>Start free</h1></div>
+    <div class="page-head center"><span class="eyebrow">Pricing</span><h1>Every account graded, $67 a year</h1></div>
     <div class="plans" id="plans" aria-live="polite"><p class="muted">Loading plans…</p></div>
     <p class="tax-note muted small center" id="tax-note" hidden>Prices include tax.</p>
   </div>
@@ -71,7 +71,7 @@ import { planAction, priceLabel, mountPromo, clearanceHtml } from "../js/plans.m
 const box = document.getElementById("plans");
 try {
   const { plans } = await loadJson(new URL("../data/plans.json", import.meta.url).href);
-  const STATUS = { available: ["Available now", " on"], selling: ["Available now", ""], planned: ["Planned", ""], later: ["Coming later", ""] };
+  const STATUS = { available: ["Available now", ""], selling: ["Available now", " on"], planned: ["Planned", ""], later: ["Coming later", ""], alpha: ["Public alpha", " alpha"] };
   const bigPrice = (p) => {
     if (p.status === "later") return '<p class="price word">Later</p>';
     const m = /^(\$[\d.,]+)(\/.+)?$/.exec(p.price);
@@ -81,12 +81,12 @@ try {
     const a = planAction(p, cfg.checkout_urls, "../");
     const ext = a.external ? ' rel="noopener noreferrer"' : "";
     const [st, on] = STATUS[p.status] || [p.status, ""];
-    const featured = p.status === "available";
-    return `<article id="${esc(p.id)}" class="plan reveal in${featured ? " featured" : ""}" aria-label="${esc(p.name)}: ${esc(priceLabel(p))}">${featured ? '<span class="plan-badge">Start here</span>' : ""}
+    const featured = !!p.featured;  // Plus (owner, 2026-12-02): the highlighted plan; Free stays plain
+    return `<article id="${esc(p.id)}" class="plan reveal in${featured ? " featured" : ""} plan-${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(priceLabel(p))}">${featured ? '<span class="plan-badge">Start here</span>' : ""}
       <div class="plan-tags"><span class="plan-status${on}">${esc(st)}</span>${clearanceHtml(p)}</div><h2>${esc(p.name)}</h2>
       ${bigPrice(p)}<p class="blurb">${esc(p.blurb)}${/^[a-z-]+\/(#[a-z-]+)?$/.test(p.teaser || "") ? ` <a class="teaser" href="../${p.teaser}">See the ${esc(p.name)} demo →</a>` : ""}</p>
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
-      <div class="plan-foot"><a class="btn${featured ? "" : " ghost"}" href="${esc(a.href)}"${ext}>${esc(a.label)}</a>${a.mode === "checkout" && cfg.show_code_box ? `<div class="promo" data-checkout="${esc(a.href)}" hidden></div>` : ""}${p.wink ? `<p class="wink">${esc(p.wink)}</p>` : ""}</div></article>`;
+      <div class="plan-foot"><a class="btn${featured ? "" : " ghost"}${a.mode === "inquire" ? " inquire" : ""}" href="${esc(a.href)}"${ext}>${esc(a.label)}</a>${a.mode === "checkout" && cfg.show_code_box ? `<div class="promo" data-checkout="${esc(a.href)}" hidden></div>` : ""}${p.wink ? `<p class="wink">${esc(p.wink)}</p>` : ""}</div></article>`;
   }).join("");
   for (const el of box.querySelectorAll(".promo[data-checkout]")) mountPromo(el, el.dataset.checkout);
   document.getElementById("tax-note").hidden = !plans.some((p) => p.tax_included);

@@ -30,13 +30,14 @@
       "teaser": "plus-demo/",
       "tax_included": true,
       "clearance": "Area 67",
-      "wink": "Your accounts, declassified."
+      "wink": "Your accounts, declassified.",
+      "featured": true
     },
     {
       "id": "family",
       "name": "Family",
-      "price": "Later",
-      "status": "later",
+      "price": "Inquire",
+      "status": "alpha",
       "blurb": "For the whole family.",
       "features": [
         "Several people and households",
@@ -46,7 +47,12 @@
       ],
       "checkout_url": "",
       "teaser": "plus-demo/#family",
-      "tax_included": true
+      "tax_included": true,
+      "inquire": {
+        "email": "ufo@mypart.llc",
+        "subject": "UFO Family inquiry",
+        "body": "Hi UFO team,\n\nWho's in the family:\nWhat we hold (accounts, homes, business stakes):\nWhat we want to answer:\n\nThanks,"
+      }
     }
   ]
 }

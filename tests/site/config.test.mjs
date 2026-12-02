@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergeConfig, loadSiteConfig, DEFAULTS, headerHtml, footerHtml, nameHtml } from "../../site/js/config.mjs";
-import { planAction, priceLabel, upgradePlanLinks, cleanPromoCode, promoCheckoutUrl, promoHtml, mountPromo, PROMO_MAX } from "../../site/js/plans.mjs";
+import { planAction, priceLabel, inquireHref, upgradePlanLinks, cleanPromoCode, promoCheckoutUrl, promoHtml, mountPromo, PROMO_MAX } from "../../site/js/plans.mjs";
 import { buildSignupPayload, validateSignup, submitSignup, parseParams } from "../../site/js/signup.mjs";
 
 import { readFileSync } from "node:fs";
@@ -289,4 +289,24 @@ test("sign-up page: honeypot field, length limits, no third-party scripts, no 'o
   const { readFile } = await import("node:fs/promises");
   const privacy = await readFile(new URL("../../site/privacy/index.html", import.meta.url), "utf8");
   assert.match(privacy, /Formspree/); assert.match(privacy, /No portfolio data ever leaves your browser/);
+});
+
+test("Family (public alpha) inquires by email; Plus stays the highlighted $67/year plan (owner, 2026-12-02)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { plans } = JSON.parse(await readFile(new URL("../../site/data/plans.json", import.meta.url), "utf8"));
+  const by = Object.fromEntries(plans.map((p) => [p.id, p]));
+  assert.equal(by.plus.price, "$67/year"); assert.equal(by.plus.featured, true); assert.ok(!by.free.featured && !by.family.featured);
+  assert.equal(by.family.status, "alpha"); assert.equal(by.family.price, "Inquire"); assert.equal(priceLabel(by.family), "Inquire");
+  const a = planAction(by.family, {}, "../");
+  assert.equal(a.mode, "inquire"); assert.equal(a.label, "Inquire");
+  assert.match(a.href, /^mailto:ufo@mypart\.llc\?subject=UFO%20Family%20inquiry&body=/);
+  assert.match(decodeURIComponent(a.href), /Who's in the family:[\s\S]*What we hold[\s\S]*What we want to answer:/);
+  assert.equal(inquireHref({ inquire: { email: "not an email" } }), "", "a bad address never becomes a link");
+  assert.doesNotMatch(JSON.stringify(plans), /first 67|limited time/i, "issue 471: that offer is not decided");
+});
+test("the Family accent is one CSS variable, never a literal colour in Family rules", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../../site/style.css", import.meta.url), "utf8");
+  assert.match(css, /:root \{ --family-accent: #a31fd1;/);
+  for (const rule of css.match(/[^}]*(?:plan-family|\.alpha|\.inquire|#family|\.fam-)[^{]*\{[^}]*\}/g)) assert.doesNotMatch(rule.replace(/^[\s\S]*?\{/, ""), /#[0-9a-f]{3,6}\b/i, rule);
 });

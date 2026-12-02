@@ -4,8 +4,17 @@ import { httpsUrl, esc } from "./config.mjs";
 
 export const checkoutLink = (plan, checkoutUrls = {}) => httpsUrl((checkoutUrls || {})[plan.id]) || httpsUrl(plan.checkout_url);
 
+// A plan in public alpha with an `inquire` email (Family) opens an email to us instead; issue 468 replaces it with a form.
+export function inquireHref(plan) {
+  const q = plan.inquire;
+  if (!q || !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(q.email || "")) return "";
+  return `mailto:${q.email}?subject=${encodeURIComponent(q.subject || "")}&body=${encodeURIComponent(q.body || "")}`;
+}
+
 export function planAction(plan, checkoutUrls = {}, root = "") {
   if (plan.id === "free") return { mode: "try", href: root + "try/?sample=1", label: "Try it free", external: false };
+  const mail = plan.status === "alpha" ? inquireHref(plan) : "";
+  if (mail) return { mode: "inquire", href: mail, label: "Inquire", external: false };
   const link = checkoutLink(plan, checkoutUrls);
   if (link) return { mode: "checkout", href: link, label: "Get " + plan.name, external: true };
   return { mode: "signup", href: root + "signup/?plan=" + encodeURIComponent(plan.id), label: plan.status === "available" ? "Get started" : "Get notified", external: false };
@@ -15,6 +24,7 @@ export function planAction(plan, checkoutUrls = {}, root = "") {
 export function priceLabel(plan) {
   if (plan.status === "planned") return plan.price + ", planned";
   if (plan.status === "later") return "Later";
+  if (plan.status === "alpha") return plan.price;
   return plan.price;
 }
 

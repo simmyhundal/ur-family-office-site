@@ -791,3 +791,22 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .fam-list li { display: flex; align-items: center; gap: 14px; font-size: 1.05rem; }
 .fam-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; }
 .fam-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Family tier accent (owner, 2026-12-02): the same value as the Plus app's --family token (frontend/plus/src/page.css,
+   PR 470). Every Family piece on the site uses --family-accent; never a literal colour. */
+:root { --family-accent: #a31fd1; --family-accent-soft: #f7e9fd; --family-accent-ink: #fff; }
+@media (prefers-color-scheme: dark) { :root { --family-accent: #e48bff; --family-accent-soft: #2e1838; --family-accent-ink: #1a0b22; } }
+/* Pricing: Plus is the highlighted plan (purple); Free stays plain; Family in its accent, public alpha, "Inquire". */
+.plan.featured { border-top-color: var(--accent); }
+.plan-free .price { color: var(--ink-2); }
+.plan-plus .price { color: var(--accent); }
+.plan-family { border-top: 4px solid var(--family-accent); }
+.plan-family h2, .plan-family .price { color: var(--family-accent); }
+.plan-status.alpha { color: var(--family-accent); background: var(--family-accent-soft); border-color: color-mix(in srgb, var(--family-accent) 35%, transparent); }
+.plan-family .teaser { color: var(--family-accent); }
+.plan .btn.inquire { color: var(--family-accent); border-color: var(--family-accent); }
+.plan .btn.inquire:hover { background: var(--family-accent-soft); }
+/* Home's Family card (issue 464) in the same accent */
+#family .eyebrow, #family .grad-text, .fam-ic, .fam-card .pv-hook b { color: var(--family-accent); }
+#family .grad-text { background: none; -webkit-text-fill-color: var(--family-accent); }
+#family .btn.big { background: var(--family-accent); border-color: var(--family-accent); color: var(--family-accent-ink); }

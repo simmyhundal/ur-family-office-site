@@ -19,7 +19,8 @@ test("the committed hero data has one entry per rotating word, and accounts carr
     assert.equal(w.y1.values.length, w.y1.months.length); assert.equal(w.y1.bench.length, w.y1.months.length);
     assert.deepEqual(w.y1.months, accounts[0].y1.months, "one fixed 1-year window: the x-axis never changes");
   }
-  for (const w of hero.words.filter((w) => w.kind !== "account")) assert.equal(w.y1, undefined, `${w.word}: no monthly values, no chart`);
+  for (const w of hero.words.filter((w) => ["home", "rental", "business"].includes(w.kind))) assert.equal(w.y1, undefined, `${w.word}: no value history in the demo, no chart`);
+  for (const w of hero.words.filter((w) => w.kind === "crypto" && w.y1)) assert.deepEqual(w.y1.months, accounts[0].y1.months, "crypto: public prices, same window");
 });
 
 test("the screen is the shared Plus chart, inert inside the demo link, with the caption under it", async () => {
