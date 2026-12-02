@@ -8,6 +8,7 @@
  color-scheme:light;
  --bg:#ffffff;--surface:#ffffff;--surface-2:#f2f4f7;--ink:#101828;--ink-2:#344054;--ink-3:#667085;--line:#e4e7ec;--line-2:#d0d5dd;
  --accent:#4b2fc2;--accent-2:#6a52d9;--accent-soft:#eeeafb;--accent-ink:#fff;--bench:#b54708;--up:#067647;--up-soft:#e6f4ec;--down:#b42318;--down-soft:#fdecea;--warn:#93670b;--warn-soft:#fdf3d8;
+ --family:#a31fd1;--family-2:#e0399b;--family-3:#5b5bf0;--family-soft:#f7e9fd;--family-ink:#fff;
  --k0:#4b2fc2;--c0:#4b2fc2;--k3:#c4861a;--k5:#98a2b3;
  --t-body:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;--t-head:var(--t-body);--t-num:var(--t-body);--t-brand:var(--t-body);
  --t-head-weight:700;--t-h2:13px;--t-lede:clamp(20px,2.2vw,26px);--t-lede-weight:700;--t-head-track:-.01em;--t-num-weight:600;--t-brand-weight:700;
@@ -137,3 +138,7 @@
 :root:root .plus-ui{--proposal:#1a6bb0}
 @media (prefers-color-scheme:dark){:root:root:not([data-theme=light]) .plus-ui{--proposal:#62b3f0}}
 :root:root[data-theme=dark] .plus-ui{--proposal:#62b3f0}
+
+/* The Family colour (issue 462, "sparkly unicorn purple"): one token set, used by every Family-only piece. */
+@media (prefers-color-scheme:dark){:root:root:not([data-theme=light]){--family:#e48bff;--family-2:#ff7ac2;--family-3:#9b9bff;--family-soft:#2e1838;--family-ink:#1a0b22}}
+:root:root[data-theme=dark]{--family:#e48bff;--family-2:#ff7ac2;--family-3:#9b9bff;--family-soft:#2e1838;--family-ink:#1a0b22}

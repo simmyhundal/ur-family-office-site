@@ -69,3 +69,16 @@ export function advisorPaths(a:Advisor){
 }
 /** Family appears only when the page data carries an invented block (never in a real household's page). */
 export const hasFamily=(d:unknown):d is {family:FamilyData}=>!!d&&typeof d==='object'&&!!(d as {family?:unknown}).family;
+/** Overview's whole-family exhibit (issue 462): your own accounts (the Plus figure, passed in so it matches the headline),
+ * then each Family-only piece. Other people's accounts come from `base`; homes, stakes, banks and crypto from `assets`.
+ * Rows of people toggled off are left out. `family` marks the rows only the Family plan shows. */
+export type RollupRow={key:string;label:string;value:number;family:boolean};
+export function familyRollup(d:FamilyData,own:number,on:Record<string,boolean>):RollupRow[]{
+ const me=d.people[0]?.id,rows:RollupRow[]=[];
+ if(me&&on[me]!==false)rows.push({key:'own',label:'Your investment accounts',value:own,family:false});
+ for(const p of d.people.slice(1))if(on[p.id]!==false&&(d.base[p.id]?.pub??0)>0)rows.push({key:'pub-'+p.id,label:`${p.name}’s investment accounts`,value:d.base[p.id].pub,family:true});
+ const group:[string,string,(a:FamilyAsset)=>boolean][]=[['re','Homes and rental, equity',a=>a.kind==='home'||a.kind==='rental'],['biz','Business stakes',a=>a.kind==='business'],['cash','Bank cash',a=>a.kind==='bank'],['cry','Crypto',a=>a.kind==='crypto']];
+ const assets=(d.assets??[]).filter(a=>on[a.p]!==false);
+ for(const [key,label,match] of group){const v=assets.filter(match).reduce((t,a)=>t+a.value,0);if(v>0)rows.push({key,label,value:v,family:true});}
+ return rows;
+}

@@ -63,7 +63,12 @@ test('public household runs all three shared tabs and changes benchmark, period 
    assert.doesNotMatch(t,/\bmix(es)?\b/i,id);assert.doesNotMatch(t,/Information, not (investment )?advice/,id);}
   const foot=w.document.querySelector('footer.foot')!.textContent!;assert.equal(foot.split('Information, not advice').length-1,1,'one disclaimer line, shown under every tab');
   assert.doesNotMatch(foot,/not investment advice/);
-  const join=w.document.querySelector('header a.demo-join')!;assert.equal(join.textContent,'Get '+JSON.parse(readFileSync(new URL('../../../site/data/plans.json',import.meta.url),'utf8')).plans.find((p:{id:string})=>p.id==='plus').name);assert.equal(join.getAttribute('href'),'../pricing/');
+  // "Get Plus / Family" (issue 462): Plus half to the Plus checkout, Family half (Family colour) to the waitlist.
+  const plans=JSON.parse(readFileSync(new URL('../../../site/data/plans.json',import.meta.url),'utf8')).plans,nm=(id:string)=>plans.find((p:{id:string})=>p.id===id).name;
+  const plusUrl=JSON.parse(readFileSync(new URL('../../../site/data/site.json',import.meta.url),'utf8')).checkout_urls.plus;
+  const plus=w.document.querySelector('header .demo-join a.dj-plus')!,fam=w.document.querySelector('header .demo-join a.dj-family')!;
+  assert.equal(plus.textContent!.replace(/\u00a0/g,' '),'Get '+nm('plus'));assert.equal(plus.getAttribute('href'),plusUrl);
+  assert.equal(fam.textContent,nm('family'));assert.equal(fam.getAttribute('href'),'../signup/?plan=family');
   assert.equal(w.document.querySelector('div.demo'),null,'one invented-household label, in the header');
   assert.equal(w.document.querySelector('header [data-act="opts"]'),null,'no options panel button');
   assert.match(w.document.querySelector('header')!.textContent!,/invented household/);

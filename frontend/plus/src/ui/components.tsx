@@ -51,3 +51,5 @@ export function compareWords(subject:string,difference:number|null|undefined,aga
  const tone=comparisonTone(difference);if(difference==null||!Number.isFinite(difference))return {tone,text:`${subject} compared with ${against}`};
  const gap=percent(Math.abs(difference));return {tone,text:tone==='neutral'?`${subject} about even with ${against} ${span}`:`${subject} ${tone==='up'?'ahead of':'behind'} ${against} by ${gap} ${span}`};
 }
+/** Marks a Family-plan piece inside any tab (issue 462): the plan's name on the Family colour. Name from the page data. */
+export function FamilyMark({name}:{name:string}){return <span className="ui-family-mark">{name}</span>;}

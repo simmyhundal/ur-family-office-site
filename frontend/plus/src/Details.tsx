@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {selectedRisk,selectedStats,type DetailsData,latestValue,type Stats} from './details-model';
 import type {DashboardData} from './types';
 import {hasFamily,type FamilyAsset} from './family-model';
-import {Card,CardStack,CardHeader,PageHeader,SelectField,tupleOptions,PeriodSelector,Metric,Disclosure,DataTable,DataCoverage,StatusMessage,Legend,DivergingBars,Takeaway,SourceLine,compareWords} from './ui/components';
+import {FamilyMark,Card,CardStack,CardHeader,PageHeader,SelectField,tupleOptions,PeriodSelector,Metric,Disclosure,DataTable,DataCoverage,StatusMessage,Legend,DivergingBars,Takeaway,SourceLine,compareWords} from './ui/components';
 import {RiskScatterChart,type ScatterPoint} from './ui/charts';
 import {RoiExhibit,type RoiChart} from './ui/roi';
 import {money,percent,decimal,comparisonTone,formatDate,periodWords} from './ui/format';
@@ -58,7 +58,7 @@ export function Details({data,benchmark,period,onBenchmark,onPeriod}:Props){
  <RoiExhibit layout="irr" benchmark={benchmark} own={{irr:shown.irr,basis:shown.cum?'for this period':'/year'}} bench={{irr:shown.bench_irr}} showExcess excess={shown.excess} chart={valueChart(shown,entity.label,benchmark)}/>
  <Disclosure title="More figures"><p>Time-weighted return {percent(shown.twr,true)} · Sharpe {decimal(shown.sharpe)} · Worst fall {percent(shown.dd)}</p><p>{shown.exact?'IRR from dated payments and the reported value.':'Some past values are estimated.'} {entity.stale?'Statement may be old.':''} {entity.unreconciled?'Statement values do not reconcile.':''}</p>{!!entity.flags?.length&&<ul>{entity.flags.map((f,i)=><li key={i}>{f}</li>)}</ul>}</Disclosure>
  </>}</>}
- {asset&&<AssetView a={asset} benchmark={benchmark}/>}
+ {asset&&<div data-tier="family"><p className="ui-caption"><FamilyMark name={(data as {planNames?:{family:string}}).planNames?.family??'Family'}/> {asset.owner??''}</p><AssetView a={asset} benchmark={benchmark}/></div>}
  </Card>
  <Disclosure title="Fine print" variant="card"><p>Excess IRR: the account’s IRR minus the benchmark’s, with the same payments. Periods under a year are cumulative. Short purple dashes: estimated history.</p>{assets.length>0&&<p>Family assets: home and business values are your estimate; crypto is valued at public prices. IRR is since purchase, from the dated money put in (down payment, mortgage payments and property tax; a rental’s net rent and a lived-in home’s rent saved count as money out; a business counts pay given up) and today’s value; {benchmark} gets the same money on the same dates. The period buttons don’t apply to them. Sharpe and value chart for homes and businesses: n/a: no market prices. Bank accounts show value only.</p>}{assets.some(a=>a.rent_saved?.estimated)&&<p>Estimated rent saved: 0.4% of the home’s value a month (about 5% a year), using the value each year. Type your own in the family file (rent_saved_monthly).</p>}</Disclosure>
  </CardStack>;

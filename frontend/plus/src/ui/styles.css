@@ -83,3 +83,19 @@
 .plus-ui .ui-gate-ghost{display:grid;gap:var(--ui-gap)}.plus-ui .ui-gate-ghost i{display:block;height:140px;border-radius:var(--ui-radius);background:var(--surface-2)}
 @media(prefers-reduced-motion:reduce){.plus-ui .ui-gate{transition:none}}
 @media(max-width:640px){.plus-ui .ui-pick{padding:16px}}
+
+/* Family-only pieces (issue 462): one accent, the --family tokens in page.css; never a literal colour here. */
+.plus-ui{--family-sheen:linear-gradient(110deg,var(--family) 0%,var(--family-2) 35%,var(--family-3) 65%,var(--family) 100%)}
+.plus-ui [data-tier=family]{position:relative}
+.plus-ui .ui-card[data-tier=family]{padding-top:calc(var(--ui-pad) + 6px)}
+.plus-ui .ui-card[data-tier=family]::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:var(--ui-radius) var(--ui-radius) 0 0;background:var(--family-sheen);background-size:300% 100%;animation:ui-family-sheen 6s linear infinite}
+.plus-ui .ui-family-mark{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:750;letter-spacing:.02em;color:var(--family-ink);background:var(--family-sheen);background-size:300% 100%;animation:ui-family-sheen 6s linear infinite;white-space:nowrap;vertical-align:middle}
+.plus-ui .ui-family-mark::before{content:"✦";font-size:10px}
+.plus-ui .family-value{color:var(--family)}
+.plus-ui .ui-source-track i.ui-family-bar{background:var(--family-sheen);background-size:300% 100%;animation:ui-family-sheen 6s linear infinite}
+.plus-ui .ui-family-people{display:flex;flex-wrap:wrap;gap:8px}
+.plus-ui .ui-family-people button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);font:inherit;font-size:14px;font-weight:650;color:var(--ink-3);cursor:pointer}
+.plus-ui .ui-family-people button[aria-pressed=true]{color:var(--ink);border-color:var(--family);background:var(--family-soft)}
+.plus-ui .ui-family-people button[aria-pressed=true]::before{content:"✓";color:var(--family);font-weight:800}
+@keyframes ui-family-sheen{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){.plus-ui .ui-card[data-tier=family]::after,.plus-ui .ui-family-mark,.plus-ui .ui-source-track i.ui-family-bar{animation:none}}
