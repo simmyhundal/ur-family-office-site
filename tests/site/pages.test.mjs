@@ -156,7 +156,7 @@ test("Try: manual entry after the sample, clear investment choices, and Plus-onl
   assert.match(app, /createFundPicker/);
   assert.match(app, /Cash rate: 3-month Treasury bills from FRED/, "the price source line lives on Try");
   for (const id of new Set([...app.matchAll(/\$\("([\w-]+)"\)/g)].map((m) => m[1]))) assert.ok(t.includes(`id="${id}"`), `app.js uses #${id}, missing on Try`);
-  assert.match(await read(""), /href="try\/\?own=1">Check yours/);
+  assert.ok(!(await read("")).includes("try/?own=1"), "Home's second card sells Family, not the free check (issue 464)");
 });
 
 // Issue 238: nothing above the fold waits on a fade-in. The hero and every page head must not be in the scroll-reveal set,
@@ -188,7 +188,7 @@ test("Home says each thing once (issue 239)", async () => {
   for (const gone of ['class="trust-row"', 'class="hero-lesson"', 'class="float-card', 'class="benefits3"', 'class="founder-line"',
     'class="teach-line', 'class="final-cta', "See pricing", "is not a purchase", "Opens the sample household"]) assert.ok(!home.includes(gone), gone);
   assert.match(home, /<h2 id="priv-h">Your numbers never leave your computer<\/h2>\s*<p>Read-only: UFO never moves money\. <a href="privacy\/">/);
-  assert.match(home, /Would yours\?<\/b> <span>Try your own →/);
+  assert.match(home, /<a class="btn big" href="plus-demo\/#family">See Family /, "the second card opens the demo's Family tab (issue 464)");
   const js = await readFile(new URL("js/home.mjs", site), "utf8");
   for (const id of js.matchAll(/\$\("([\w-]+)"\)/g)) assert.ok(home.includes(`id="${id[1]}"`), `home.mjs uses #${id[1]}, missing on Home`);
 });
@@ -278,9 +278,10 @@ test("Plus buttons are marked for buying; no waitlist wording; 'portfolio' not '
 });
 
 // Issues 319 and 323: Plus band label, "on your Mac", refund policy in Terms and Pricing.
-test("Home Plus band label and wording; refund policy on Terms and Pricing", async () => {
+test("Home Plus wording and caption; refund policy on Terms and Pricing", async () => {
   const home = await read("");
-  assert.match(home, /<span class="eyebrow">UFO PLUS: \$67\/YR<\/span>/);
+  assert.ok(!/\$67\/YR/i.test(home), "no price label in the hero (issue 464)");
+  assert.match(home, /<figcaption class="mac-cap">Understand past performance\. Own the future\.<\/figcaption>/);
   assert.ok(!home.includes("in a Mac app") && home.includes('Go with <s>ur gut</s> <span class="brand-word"><b>U</b>r <b>F</b>amily <b>O</b>ffice</span>.'), "owner, 2026-11-27: no 'on your Mac' on Home");
   const terms = await read("terms/");
   assert.match(terms, /<h2>Refunds<\/h2>/);

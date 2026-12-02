@@ -751,28 +751,30 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .roi-word { display: block; width: fit-content; transition: opacity .28s ease, transform .28s ease; }
 .roi-word.out { opacity: 0; transform: translateY(.25em); }
 @media (prefers-reduced-motion: reduce) { .roi-word { transition: none; } }
-/* Hero Mac screen: a live "ROI per account vs. SPY" exhibit (site/js/hero-assets.mjs) over the screenshot, which stays as the
-   fallback. Same 16:10 box as the screenshot and one line per row, so nothing moves when the word changes. Sizes follow the screen width (cqw). */
-.mac-screen { position: relative; container-type: inline-size; }
+/* Hero Mac screen (issue 465): the Plus Details exhibit "ROI per account vs. SPY", drawn by the shared Plus components
+   (js/hero-chart.mjs) over the screenshot, which stays as the fallback. Laid out at 600×375 px and scaled to the screen. */
+.mac-screen { position: relative; }
 .hx { display: none; }
 .mac-screen.live picture { visibility: hidden; }
-.mac-screen.live .hx { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2.2cqw; padding: 5cqw 6.5cqw;
-  background: var(--surface); color: var(--ink); font-size: 3.4cqw; line-height: 1.2; text-align: left; transition: opacity .28s ease; }
-.hx.out { opacity: 0; }
-.hx > span, .hx-top > span, .hx-bar > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hx-top { display: flex; justify-content: space-between; gap: 2cqw; color: var(--ink-3); font-size: 2.9cqw; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.hx-name { font-weight: 700; font-size: 4cqw; color: var(--mix); }
-.hx-big { font-weight: 800; font-size: 7.6cqw; letter-spacing: -.02em; }
-.hx-big[data-tone="up"] { color: var(--good); } .hx-big[data-tone="down"] { color: var(--bench); }
-.hx-bars { display: grid; gap: 1.6cqw; }
-.hx-bar { display: grid; grid-template-columns: 36% 1fr 14%; align-items: center; gap: 2cqw; color: var(--ink-2); }
-.hx-v { text-align: right; font-weight: 700; color: var(--ink); }
-.hx-t { height: 2.6cqw; border-radius: 99px; background: var(--line); overflow: hidden; }
-.hx-t i { display: block; height: 100%; border-radius: inherit; background: var(--mix); transition: width .5s var(--ease); }
-.hx-bar[data-role="bench"] .hx-t i { background: var(--bench); }
-.hx-facts { color: var(--ink-2); font-size: 3.1cqw; }
-.hx-foot { color: var(--ink-3); font-size: 2.5cqw; }
-@media (prefers-reduced-motion: reduce) { .mac-screen.live .hx, .hx-t i { transition: none; } }
+.mac-screen.live .hx { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--surface); pointer-events: none; }
+.hx { --surface-2: #f2f4f7; --line-2: #d0d5dd; --up: #067647; --down: #b42318; --warn: #93670b; }
+@media (prefers-color-scheme: dark) { .hx { --surface-2: #1a1f27; --line-2: #363d4a; --up: #47cd89; --down: #ff8a80; --warn: #f0c560; } }
+.hx .hxr-stage { position: absolute; left: 0; top: 0; width: 600px; max-width: none; height: 375px; transform-origin: 0 0; padding: 18px 22px; visibility: hidden; text-align: left; }
+.hx.ready .hxr-stage { visibility: visible; }
+.hxr-top { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.hxr-name { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 12px; white-space: nowrap; }
+.hxr-name b { flex: none; max-width: 430px; font-size: 21px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; }
+.hxr-name span { font-size: 13px; color: var(--ink-3); }
+.hxr-body { position: relative; display: grid; grid-template-columns: 178px 370px; grid-template-areas: "pair chart" "excess chart"; grid-template-rows: auto 1fr; column-gap: 8px; align-items: start; }
+.plus-ui .hxr-body > .ui-metric-pair { grid-area: pair; grid-template-columns: 1fr; gap: 12px; }
+.plus-ui .hxr-body .ui-metric-value { font-size: 34px; }
+.plus-ui .hxr-body > .ui-comparison { grid-area: excess; margin: 12px 0 0; font-size: 15px; }
+.plus-ui .hxr-body > :nth-child(3) { grid-area: chart; width: 370px; height: 272px; margin: 0; overflow: hidden; }
+.plus-ui .hxr-body .ui-legend { margin: 6px 0 0; }
+.plus-ui .hxr-body .ui-date-inspector, .plus-ui .hxr-body > :nth-child(3) > .ui-status { display: none; }
+.plus-ui .hxr-note { grid-area: chart; align-self: center; margin: 0; padding: 16px; border-radius: 12px; background: var(--surface-2); color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.hxr path, .hxr circle, .hxr line { transition: d .45s var(--ease), cx .45s var(--ease), cy .45s var(--ease), x1 .45s var(--ease), x2 .45s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .hxr path, .hxr circle, .hxr line { transition: none; } }
 
 /* Home hero line: "Go with ~~ur gut~~ Ur Family Office." in the wordmark's type (2026-11-29) */
 .gut-line s { text-decoration-thickness: 2px; color: var(--muted, inherit); }
@@ -780,3 +782,12 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 
 /* Pricing: three plans in one row on desktop (Family added 2026-11-29) */
 @media (min-width: 1000px) { .plans { grid-template-columns: repeat(3, minmax(0, 320px)); } }
+
+/* Home: the second card sells Family (issue 464, 2026-12-02); no price yet */
+.mac-wrap .mac-cap { margin-top: 6px; font-weight: 650; font-size: 1.05rem; color: var(--ink-2); max-width: none; }
+.fam-card { padding: 22px 22px 16px; }
+.fam-lead { margin: 0 0 12px; color: var(--ink-2); font-weight: 600; }
+.fam-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 12px; }
+.fam-list li { display: flex; align-items: center; gap: 14px; font-size: 1.05rem; }
+.fam-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 2px; }
+.fam-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

@@ -111,7 +111,7 @@ test("hero answer reads well ahead, behind and level, and never hides the gap", 
   assert.equal(even.answer, "Neck and neck."); assert.equal(even.gap, "The same money after 5 years.");
   for (const a of [behind, ahead, even]) { assert.equal(a.hook, "Would yours?"); assert.ok(!/should|buy|sell/i.test(Object.values(a).join(" "))); }
 });
-test("Home leads with Plus; the free check follows with the question, not a loss (owner, 2026-11-27)", async () => {
+test("Home leads with Plus; the second card sells Family (owner, 2026-11-27; issue 464)", async () => {
   const { readFile } = await import("node:fs/promises");
   const home = await readFile(new URL("../../site/index.html", import.meta.url), "utf8");
   const hero = home.match(/<section class="home-hero[\s\S]*?<\/section>/)[0];
@@ -121,11 +121,13 @@ test("Home leads with Plus; the free check follows with the question, not a loss
   assert.ok(hero.match(/<p class="sub[^"]*">([\s\S]*?)<\/p>/)[1].replace(/<span class="sr-only">[\s\S]*?<\/span>/, "").replace(/<[^>]+>/g, "").trim().split(/\s+/).length <= 12, "one line of 12 words or fewer");
   assert.match(hero, /class="mac-wrap/);
   assert.ok(!hero.includes('id="pv"'), "the sample chart is the second section, not the hero");
-  const tryS = home.match(/<section class="section plus-band" id="try"[\s\S]*?<\/section>/)[0];
-  assert.match(tryS, /<h2 id="try-h">Is your portfolio <span class="grad-text">keeping up\?<\/span><\/h2>/);
-  assert.ok(tryS.indexOf('id="pv-q"') < tryS.indexOf('id="pv-headline"'), "question before the answer");
-  assert.doesNotMatch(tryS, /pv-top/, "no card header (owner, 2026-11-27)");
-  assert.match(tryS, /Would yours\?/);
+  // Issue 464: the second card sells Family (no price yet) and opens the demo's Family tab; the free check left Home.
+  const fam = home.match(/<section class="section plus-band" id="family"[\s\S]*?<\/section>/)[0];
+  assert.match(fam, /<h2 id="fam-h">Your whole family, <span class="grad-text">graded together\.<\/span><\/h2>/);
+  assert.match(fam, /COMING SOON/); assert.doesNotMatch(fam, /\$\d/, "Family has no price yet");
+  for (const f of ["Homes and rentals", "Business stakes", "Every household's accounts", "How they fit together"]) assert.ok(fam.includes(f), f);
+  assert.match(fam, /href="plus-demo\/#family"/);
+  assert.ok(!home.includes('id="pv"'), "no free-check preview on Home");
 });
 
 // ---------- "So what?" ----------
