@@ -102,6 +102,7 @@
  & .plus-ui .overview>.overview-hero{grid-column:1;grid-row:span 2}
  & .plus-ui .overview>.overview-sources{grid-column:2}
  & .plus-ui .overview>details{grid-column:2}
+ & .plus-ui .overview>.ppl,& .plus-ui .overview>.overview-map,& .plus-ui .overview>.overview-family-teaser,& .plus-ui .overview>.ui-status{grid-column:1/-1}
  & .plus-ui .details{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  & .plus-ui .details>.details-table,& .plus-ui .details>.details-solo,& .plus-ui .details>details{grid-column:1/-1}
  & .plus-ui .ui-split{grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr)}
@@ -109,7 +110,7 @@
 @media (prefers-reduced-motion:no-preference){:root:root .plus-ui{animation:ufo-tab-in var(--t-motion,.25s) ease-out}}
 @keyframes ufo-tab-in{from{opacity:0}to{opacity:1}}
 :root:root .react-overview,:root:root .react-details{padding-top:var(--t-top,28px)}
-@media (min-width:1100px){:root:root .plus-ui .overview{grid-template-rows:auto 1fr}}
+@media (min-width:1100px){:root:root .plus-ui .overview:not(:has(>.overview-map)){grid-template-rows:auto 1fr}}
 /* Dark: the same rules on a neutral near-black; colours lifted so they keep their contrast. Follows the system setting
    unless the page's own light/dark choice says otherwise. */
 @media (prefers-color-scheme:dark){:root:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1116;--surface:#0e1116;--surface-2:#1a1f27;--ink:#f2f4f7;--ink-2:#c3c9d3;--ink-3:#98a2b3;--line:#262c36;--line-2:#363d4a;--accent:#a593ff;--accent-2:#c3b8ff;--accent-soft:#25214a;--accent-ink:#0e1116;--bench:#f59a4d;--up:#47cd89;--up-soft:#10291d;--down:#ff8a80;--down-soft:#33191b;--warn:#f0c560;--warn-soft:#30280f;--k0:#a593ff;--c0:#a593ff;--k3:#f0b04a;--k5:#7d8696;--t-rule:#363d4a;--t-th-rule:#f2f4f7;--t-period:#f2f4f7;--t-nav-mark:#f2f4f7}}

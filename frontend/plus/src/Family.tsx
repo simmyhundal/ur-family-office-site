@@ -71,10 +71,23 @@ function AdvisorChart({d}:{d:FamilyData}){
   <div className="lc-key" aria-hidden="true"><span><i style={{background:'var(--down)'}}/>Advisor account, after fee</span><span><i style={{background:'var(--a-pub)'}}/>Same start in a 60/40 mix</span></div></>;
 }
 
+/** "Where the family's money is": who holds what, by kind (a Sankey; a list on phones), with the bank-cash and crypto chips.
+ * Overview's first exhibit (issue 462) and the Family tab's; Family-only, so it carries the Family colour. */
+export function MoneyMapCard({data,sel,setSel,className}:{data:FamilyData;sel:Selection;setSel(f:(s:Selection)=>Selection):void;className?:string}){
+ const [ref,w]=useWidth();
+ const ps=people(data,sel);if(!ps.length)return null;
+ const kd=kinds(data),A:Record<string,Amounts>={};ps.forEach(p=>{A[p.id]=amounts(data,sel,p.id);});
+ const T=kd.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0),tot=T.reduce((s,t)=>s+t.v,0),big=T.slice().sort((a,b)=>b.v-a.v)[0];
+ const two=ps.length===2,onlyYou=ps.length===1&&ps[0].id==='you';
+ return <Card className={className} data-tier="family" data-label="Where the family’s money is"><Takeaway>{`${usdM(tot)} in ${two?'family':onlyYou?'your':'Mom & Dad’s'} assets; ${Math.round(big.v/tot*100)}% is ${big.name.toLowerCase()}`}</Takeaway>
+   <div className="sk"><div className="sk-wide" ref={ref} role="img" aria-label={ps.map(p=>`${p.name} ${usd(sum(A[p.id]))}`).join('; ')+'. '+T.map(t=>`${t.name} ${usd(t.v)}`).join('; ')+'.'}><Sankey ps={ps} A={A} tot={tot} width={w} kd={kd}/></div>
+    <div className="sk-narrow"><SankeyList ps={ps} A={A} tot={tot} kd={kd}/></div></div>
+   <div className="chips"><label><input type="checkbox" checked={sel.cash} onChange={e=>setSel(s=>({...s,cash:e.target.checked}))}/>Bank cash</label><label><input type="checkbox" checked={sel.cry} onChange={e=>setSel(s=>({...s,cry:e.target.checked}))}/>Crypto</label></div></Card>;
+}
+
 export function Family({data,names}:{data?:FamilyData;names:{family:string;plus:string}}){
  const [sel,setSel]=useState<Selection>({on:Object.fromEntries((data?.people??[]).map(p=>[p.id,true])),cash:true,cry:true});
  const tip=useDefinitions(DEFS);
- const [ref,w]=useWidth();
  const ps=useMemo(()=>data?people(data,sel):[],[data,sel]);
  if(!data||!ps.length)return <CardStack className="ms"><PageHeader title={names.family}/><Card><p className="ui-status" data-kind="missing">{names.family} is not available for this report.</p></Card></CardStack>;
  const toggle=(id:string)=>setSel(s=>{const on={...s.on,[id]:!s.on[id]};return Object.values(on).some(Boolean)?{...s,on}:s;});
@@ -98,10 +111,7 @@ export function Family({data,names}:{data?:FamilyData;names:{family:string;plus:
   <Card data-label="Who’s included"><Takeaway>{`${headline} in ${two?'2 households':'1 household'}`}</Takeaway>
    <div className="who">{data.people.map(p=><button type="button" key={p.id} aria-pressed={!!sel.on[p.id]} onClick={()=>toggle(p.id)}><i aria-hidden="true"/><b>{p.name}</b>
     <small>{`${p.sub} · ${p.accts} accounts · ${usdK(sum(amounts(data,sel,p.id)))}`}</small></button>)}</div></Card>
-  <Card data-label="Where the family’s money is"><Takeaway>{`${usdM(tot)} in ${two?'family':onlyYou?'your':'Mom & Dad’s'} assets; ${Math.round(big.v/tot*100)}% is ${big.name.toLowerCase()}`}</Takeaway>
-   <div className="sk"><div className="sk-wide" ref={ref} role="img" aria-label={ps.map(p=>`${p.name} ${usd(sum(A[p.id]))}`).join('; ')+'. '+T.map(t=>`${t.name} ${usd(t.v)}`).join('; ')+'.'}><Sankey ps={ps} A={A} tot={tot} width={w} kd={kd}/></div>
-    <div className="sk-narrow"><SankeyList ps={ps} A={A} tot={tot} kd={kd}/></div></div>
-   <div className="chips"><label><input type="checkbox" checked={sel.cash} onChange={e=>setSel(s=>({...s,cash:e.target.checked}))}/>Bank cash</label><label><input type="checkbox" checked={sel.cry} onChange={e=>setSel(s=>({...s,cry:e.target.checked}))}/>Crypto</label></div></Card>
+   <MoneyMapCard data={data} sel={sel} setSel={setSel}/>
   {perf&&<Card data-label="How the family did"><Takeaway>{`${pct(perf.fam)} a year on ${whoP} investments, vs ${pct(perf.vti)} for `}<Def k="vti">VTI</Def></Takeaway>
    <p className="ui-caption">Same deposits and withdrawals put into each benchmark.</p>
    <Bars rows={[{name:whoN,v:perf.fam,c:'var(--a-pub)',w:perf.fam/mx},{name:'VTI, same money',v:perf.vti,c:'var(--ink-3)',dim:true,w:perf.vti/mx},...(perf.mix===undefined?[]:[{name:'60/40, same money',v:perf.mix,c:'var(--ink-3)',dim:true,w:perf.mix/mx}])]}/></Card>}

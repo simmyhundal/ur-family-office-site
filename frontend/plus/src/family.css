@@ -11,8 +11,9 @@
 .ppl>span{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-right:4px}
 .pt{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 10px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);font:inherit;font-size:14.5px;font-weight:650;color:var(--ink-3);cursor:pointer}
 .pt i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1}
-.pt[aria-pressed=true]{color:var(--ink);border-color:var(--accent);background:var(--accent-soft)}
-.pt[aria-pressed=true] i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pt[aria-pressed=true]{color:var(--ink);border-color:var(--family);background:var(--family-soft)}
+.pt[aria-pressed=true] i{background:var(--family);border-color:var(--family);color:var(--family-ink)}
+.ppl-inline{position:static;border-bottom:0;margin-top:0;padding:0}
 .pt[aria-pressed=true] i::before{content:"✓"}
 .pt:disabled{cursor:not-allowed;opacity:.6}.pt:disabled i::before{content:"🔒";font-size:10px}
 /* Who's included: big toggle cards */

@@ -53,3 +53,8 @@ export function compareWords(subject:string,difference:number|null|undefined,aga
 }
 /** Marks a Family-plan piece inside any tab (issue 462): the plan's name on the Family colour. Name from the page data. */
 export function FamilyMark({name}:{name:string}){return <span className="ui-family-mark">{name}</span>;}
+/** Whose money to show (issue 332): one toggle per person or household; at least one stays on. Overview, Details and the
+ * Family tab share it. Family-only, so it wears the Family colour. */
+export function PeopleToggles({people,on,onToggle,sticky=false}:{people:{id:string;name:string}[];on:Record<string,boolean>;onToggle(id:string):void;sticky?:boolean}){
+ return <div className={`ppl${sticky?'':' ppl-inline'}`} role="group" aria-label="Whose money to show" data-tier="family"><span>Showing</span>{people.map(p=><button type="button" key={p.id} className="pt" aria-pressed={!!on[p.id]} onClick={()=>onToggle(p.id)}><i aria-hidden="true"/>{p.name}</button>)}</div>;
+}

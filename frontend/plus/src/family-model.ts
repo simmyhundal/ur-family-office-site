@@ -15,7 +15,9 @@ export type Advisor={p:string;value:number;fee:number;years:number[];gross:numbe
  * benchmark functions as an account. bench: per benchmark symbol. Banks carry value only. */
 export type AssetBench={irr:number|null;excess:number|null;end:number|null;note?:string};
 export type FamilyAsset={id:string;kind:'home'|'rental'|'business'|'bank'|'crypto';name:string;p:string;owner:string;value:number;irr?:number|null;since?:string;put_in?:number;rent_saved?:{monthly:number;estimated:boolean};bench?:Record<string,AssetBench>;asof?:string};
-export type FamilyData={assets?:FamilyAsset[];crypto?:{p:string;name:string;flows:[string,number][];value:number}[];people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf?:Record<string,Perf>;homes:Home[];biz?:Biz;stakes?:Stake[];banks?:Bank[];advisor?:Advisor;now:number;asof?:string;invented?:boolean};
+/** Overview for a set of people (src/ufo/family.py views): key = selected ids sorted and joined by '+'. Same shape as Overview. */
+export type FamilyView={irr:number|null;value:number;months:string[];values:number[];estimated:boolean[];benchmarks:Record<string,import('./types').Benchmark>;windows:Record<string,import('./types').OverviewWindow>};
+export type FamilyData={views?:Record<string,FamilyView>;assets?:FamilyAsset[];crypto?:{p:string;name:string;flows:[string,number][];value:number}[];people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf?:Record<string,Perf>;homes:Home[];biz?:Biz;stakes?:Stake[];banks?:Bank[];advisor?:Advisor;now:number;asof?:string;invented?:boolean};
 export type Selection={on:Record<string,boolean>;cash:boolean;cry:boolean};
 export const TYPES=[{k:'pub',name:'Public markets',c:'var(--a-pub)'},{k:'biz',name:'The studio',c:'var(--a-biz)'},{k:'re',name:'Real estate',c:'var(--a-re)'},{k:'cash',name:'Bank cash',c:'var(--a-cash)'},{k:'cry',name:'Crypto',c:'var(--a-cry)'}] as const;
 export type Kind=typeof TYPES[number]['k'];
@@ -69,16 +71,9 @@ export function advisorPaths(a:Advisor){
 }
 /** Family appears only when the page data carries an invented block (never in a real household's page). */
 export const hasFamily=(d:unknown):d is {family:FamilyData}=>!!d&&typeof d==='object'&&!!(d as {family?:unknown}).family;
-/** Overview's whole-family exhibit (issue 462): your own accounts (the Plus figure, passed in so it matches the headline),
- * then each Family-only piece. Other people's accounts come from `base`; homes, stakes, banks and crypto from `assets`.
- * Rows of people toggled off are left out. `family` marks the rows only the Family plan shows. */
-export type RollupRow={key:string;label:string;value:number;family:boolean};
-export function familyRollup(d:FamilyData,own:number,on:Record<string,boolean>):RollupRow[]{
- const me=d.people[0]?.id,rows:RollupRow[]=[];
- if(me&&on[me]!==false)rows.push({key:'own',label:'Your investment accounts',value:own,family:false});
- for(const p of d.people.slice(1))if(on[p.id]!==false&&(d.base[p.id]?.pub??0)>0)rows.push({key:'pub-'+p.id,label:`${p.name}’s investment accounts`,value:d.base[p.id].pub,family:true});
- const group:[string,string,(a:FamilyAsset)=>boolean][]=[['re','Homes and rental, equity',a=>a.kind==='home'||a.kind==='rental'],['biz','Business stakes',a=>a.kind==='business'],['cash','Bank cash',a=>a.kind==='bank'],['cry','Crypto',a=>a.kind==='crypto']];
- const assets=(d.assets??[]).filter(a=>on[a.p]!==false);
- for(const [key,label,match] of group){const v=assets.filter(match).reduce((t,a)=>t+a.value,0);if(v>0)rows.push({key,label,value:v,family:true});}
- return rows;
+export const viewKey=(on:Record<string,boolean>)=>Object.keys(on).filter(k=>on[k]).sort().join('+');
+/** Who a selection is, in words: the whole family, You, or the names. */
+export function whoWords(d:FamilyData,on:Record<string,boolean>){
+ const ps=d.people.filter(p=>on[p.id]);const all=ps.length===d.people.length&&ps.length>1;
+ return {all,title:all?'Whole family':ps.map(p=>p.name).join(' & '),subject:all?'The whole family is':ps.length===1&&ps[0].id===d.people[0].id?'Your money is':`${ps.map(p=>p.name).join(' & ')} ${ps.length>1?'are':'is'}`};
 }

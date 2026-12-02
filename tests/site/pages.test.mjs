@@ -188,7 +188,7 @@ test("Home says each thing once (issue 239)", async () => {
   for (const gone of ['class="trust-row"', 'class="hero-lesson"', 'class="float-card', 'class="benefits3"', 'class="founder-line"',
     'class="teach-line', 'class="final-cta', "See pricing", "is not a purchase", "Opens the sample household"]) assert.ok(!home.includes(gone), gone);
   assert.match(home, /<h2 id="priv-h">Your numbers never leave your computer<\/h2>\s*<p>Read-only: UFO never moves money\. <a href="privacy\/">/);
-  assert.match(home, /<a class="btn big" href="plus-demo\/#family">See Family /, "the second card opens the demo's Family tab (issue 464)");
+  assert.match(home, /<a class="btn big" href="plus-demo\/">See Family /, "the second card opens the demo's Overview, where the family is (issue 462)");
   const js = await readFile(new URL("js/home.mjs", site), "utf8");
   for (const id of js.matchAll(/\$\("([\w-]+)"\)/g)) assert.ok(home.includes(`id="${id[1]}"`), `home.mjs uses #${id[1]}, missing on Home`);
 });
@@ -325,10 +325,10 @@ test("header CTA: Get Plus -> pricing/#plus on every page", async () => {
   assert.match(await read("pricing/"), /<article id="\$\{esc\(p\.id\)\}"/);
 });
 
-test("Family tab: old mothership-demo page is only a redirect to the Plus demo's Family tab", async () => {
+test("old mothership-demo page is only a redirect to the Plus demo, whose Overview shows the family (issue 462)", async () => {
   const html = await read("mothership-demo/");
-  assert.match(html, /url=\.\.\/plus-demo\/#family/);
-  assert.match(html, /location\.replace\("\.\.\/plus-demo\/#family"\)/);
+  assert.match(html, /url=\.\.\/plus-demo\/"/);
+  assert.match(html, /location\.replace\("\.\.\/plus-demo\/"\)/);
   assert.ok(html.length < 1500);
 });
 

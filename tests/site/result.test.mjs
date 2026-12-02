@@ -126,7 +126,7 @@ test("Home leads with Plus; the second card sells Family (owner, 2026-11-27; iss
   assert.match(fam, /<h2 id="fam-h">Your whole family, <span class="grad-text">graded together\.<\/span><\/h2>/);
   assert.match(fam, /PUBLIC ALPHA/); assert.doesNotMatch(fam, /\$\d/, "Family has no price yet");
   for (const f of ["Homes and rentals", "Business stakes", "Every household's accounts", "How they fit together"]) assert.ok(fam.includes(f), f);
-  assert.match(fam, /href="plus-demo\/#family"/);
+  assert.match(fam, /href="plus-demo\/"/);
   assert.ok(!home.includes('id="pv"'), "no free-check preview on Home");
 });
 

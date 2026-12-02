@@ -1,12 +1,12 @@
 import {useMemo,useState} from 'react';
 import {selectedRisk,selectedStats,type DetailsData,latestValue,type Stats} from './details-model';
 import type {DashboardData} from './types';
-import {hasFamily,type FamilyAsset} from './family-model';
-import {FamilyMark,Card,CardStack,CardHeader,PageHeader,SelectField,tupleOptions,PeriodSelector,Metric,Disclosure,DataTable,DataCoverage,StatusMessage,Legend,DivergingBars,Takeaway,SourceLine,compareWords} from './ui/components';
+import {hasFamily,type FamilyAsset,type Selection} from './family-model';
+import {FamilyMark,PeopleToggles,Card,CardStack,CardHeader,PageHeader,SelectField,tupleOptions,PeriodSelector,Metric,Disclosure,DataTable,DataCoverage,StatusMessage,Legend,DivergingBars,Takeaway,SourceLine,compareWords} from './ui/components';
 import {RiskScatterChart,type ScatterPoint} from './ui/charts';
 import {RoiExhibit,type RoiChart} from './ui/roi';
 import {money,percent,decimal,comparisonTone,formatDate,periodWords} from './ui/format';
-type Props={data:DashboardData&DetailsData;benchmark:string;period:string;onBenchmark(symbol:string):void;onPeriod(key:string):void;onNavigate(tab:string):void};
+type Props={data:DashboardData&DetailsData;benchmark:string;period:string;onBenchmark(symbol:string):void;onPeriod(key:string):void;onNavigate(tab:string):void;sel?:Selection;setSel?(f:(s:Selection)=>Selection):void};
 function valueChart(stats:Stats,label:string,benchmark:string):RoiChart|null{const c=stats.chart;return c?{label:`${label} value and ${benchmark} comparison over time`,dates:c.months,ownLabel:label,own:c.values,estimated:c.estimated,quality:c.estimated?undefined:'estimated',benchKey:benchmark,benchLabel:`${benchmark} · same cash flows`,bench:c.bench}:null;}
 function RiskChart({data,period,benchmark}:{data:DetailsData;period:string;benchmark:string}){
  const r=selectedRisk(data,period,benchmark),accounts=r.accounts.filter(q=>Number.isFinite(q.vol)&&Number.isFinite(q.ret)&&q.vol>=0),portfolio=r.portfolio,bp=r.benchmark;
@@ -37,8 +37,11 @@ function AssetView({a,benchmark}:{a:FamilyAsset;benchmark:string}){
 }
 export const assetKey=(a:FamilyAsset)=>`asset:${a.id}`;
 function initialSelection(keys:string[]):string|undefined{const h=typeof location==='undefined'?'':decodeURIComponent(location.hash);const m=h.match(/^#details\/(.+)$/);return m&&keys.includes(m[1])?m[1]:undefined;}
-export function Details({data,benchmark,period,onBenchmark,onPeriod}:Props){
- const accounts=(data.entities??[]).filter(e=>e.kind==='account'),assets=hasFamily(data)?data.family.assets??[]:[];
+export function Details({data,benchmark,period,onBenchmark,onPeriod,sel,setSel}:Props){
+ // Family assets follow the people selected on Overview (issue 462): the same toggles sit above the ROI exhibit.
+ const fam=hasFamily(data)?data.family:undefined;
+ const accounts=(data.entities??[]).filter(e=>e.kind==='account'),assets=(fam?.assets??[]).filter(a=>!sel||sel.on[a.p]!==false);
+ const toggle=(id:string)=>setSel?.(s=>{const on={...s.on,[id]:!s.on[id]};return Object.values(on).some(Boolean)?{...s,on}:s;});
  const [selected,setSelected]=useState(()=>initialSelection([...accounts.map(e=>e.label),...assets.map(assetKey)])??accounts[0]?.label??''),asset=assets.find(a=>assetKey(a)===selected),entity=asset?undefined:accounts.find(e=>e.label===selected)??accounts[0];
  const rows=useMemo(()=>accounts.map(entity=>({entity,stats:selectedStats(entity,period,benchmark,data.benchmark)})),[accounts,period,benchmark,data.benchmark]);
  const shown=entity?selectedStats(entity,period,benchmark,data.benchmark):null;
@@ -52,7 +55,7 @@ export function Details({data,benchmark,period,onBenchmark,onPeriod}:Props){
  {benchmark!==data.benchmark&&rows.some(r=>r.stats?.bench_irr==null)&&<StatusMessage kind="missing">Some accounts lack this comparison.</StatusMessage>}<SourceLine>your account histories and statements; {benchmark} month-end prices. Excess is IRR minus {benchmark} IRR with the same payments.</SourceLine></Card>
  <Card className="details-excess">{best&&<Takeaway tone={comparisonTone(best.stats!.excess)}>{compareWords(best.entity.label+' is',best.stats!.excess,benchmark,!best.stats!.cum&&period!=='1y'?`a year ${periodWords(period)}`:periodWords(period)).text}</Takeaway>}<CardHeader title="Excess IRR"/>{rows.some(r=>r.stats?.excess!=null)?<DivergingBars label="Excess IRR relative to benchmark zero; exact values are listed in Account performance" rows={rows.filter(r=>r.stats?.excess!=null).sort((a,b)=>b.stats!.excess!-a.stats!.excess!).map(r=>({label:r.entity.label,value:r.stats!.excess,comparison:true}))}/>:<StatusMessage kind="missing">Not available for this period.</StatusMessage>}</Card>
  <RiskChart data={data} period={period} benchmark={benchmark}/>
- <Card id="solo-account-analysis" className="details-solo"><CardHeader title={`ROI per account vs. ${benchmark}`}/>{accounts.length||assets.length?<SelectField label={assets.length?'Asset':'Account'} tone="portfolio" value={asset?assetKey(asset):entity?.label??''} onChange={setSelected} options={[...accounts.map(e=>({value:e.label,label:e.label,group:assets.length?'Investment accounts':undefined})),...assets.map(a=>({value:assetKey(a),label:a.p==='you'||!a.owner?a.name:`${a.name} · ${a.owner}`,group:'Family assets'}))]}/>:<StatusMessage kind="missing">No account has enough history yet. Add a statement in the UFO app, then refresh.</StatusMessage>}
+ <Card id="solo-account-analysis" className="details-solo"><CardHeader title={`ROI per account vs. ${benchmark}`}/>{fam&&sel&&setSel&&fam.people.length>1&&<PeopleToggles people={fam.people} on={sel.on} onToggle={toggle}/>}{accounts.length||assets.length?<SelectField label={assets.length?'Asset':'Account'} tone="portfolio" value={asset?assetKey(asset):entity?.label??''} onChange={setSelected} options={[...accounts.map(e=>({value:e.label,label:e.label,group:assets.length?'Investment accounts':undefined})),...assets.map(a=>({value:assetKey(a),label:a.p==='you'||!a.owner?a.name:`${a.name} · ${a.owner}`,group:'Family assets'}))]}/>:<StatusMessage kind="missing">No account has enough history yet. Add a statement in the UFO app, then refresh.</StatusMessage>}
  {entity&&<>{entity.history_incomplete?<StatusMessage kind="estimated">Latest statement value {money(entity.statement_value)} as of {formatDate(entity.as_of,'day')}. Comparison waits for complete history.</StatusMessage>:entity.error||!shown?<StatusMessage kind="missing">Not enough history for this period. Latest value: {money(latestValue(entity))}.</StatusMessage>:<>
  <Metric label="Account value" value={money(shown.value)}/><DataCoverage to={shown.thru??entity.as_of}/>
  <RoiExhibit layout="irr" benchmark={benchmark} own={{irr:shown.irr,basis:shown.cum?'for this period':'/year'}} bench={{irr:shown.bench_irr}} showExcess excess={shown.excess} chart={valueChart(shown,entity.label,benchmark)}/>
