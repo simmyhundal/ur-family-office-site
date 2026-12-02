@@ -102,10 +102,13 @@ def parse_yahoo_chart(payload: dict, symbol: str) -> list[Point]:
     return sorted(pts, key=lambda p: p.day)
 
 
-def parse_fred_csv(text: str) -> list[Point]:
+HOUSE_PRICE_ID = "HPIPONM226S"  # FRED: FHFA US house price index, purchase only, monthly, seasonally adjusted
+
+
+def parse_fred_csv(text: str, series_id: str = RISK_FREE_ID) -> list[Point]:
     pts = []
     for row in csv.DictReader(text.splitlines()):
-        d, v = (row.get("observation_date") or row.get("DATE") or "").strip(), (row.get(RISK_FREE_ID) or "").strip()
+        d, v = (row.get("observation_date") or row.get("DATE") or "").strip(), (row.get(series_id) or "").strip()
         if not d or v in ("", "."):  # FRED marks holidays with "."
             continue
         pts.append(Point(day=date.fromisoformat(d), value=float(v)))
@@ -122,9 +125,9 @@ class WebClient:
     YAHOO_UA = "Mozilla/5.0"
     FRED_UA = "ur-family-office-price-loader/0.1"
 
-    def _get(self, url: str, user_agent: str) -> bytes:
+    def _get(self, url: str, user_agent: str | None) -> bytes:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "*/*"})
+            req = urllib.request.Request(url, headers={"Accept": "*/*", **({"User-Agent": user_agent} if user_agent else {})})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
@@ -143,9 +146,13 @@ class WebClient:
             raise PriceError(f"Unreadable answer for {symbol}.") from None
         return parse_yahoo_chart(payload, symbol)
 
+    def fetch_fred(self, series_id: str, start: date, end: date, user_agent: str | None = None) -> list[Point]:
+        """`user_agent` None sends Python's own: on 2026-12-02 FRED timed out on FRED_UA and answered the default."""
+        q = urllib.parse.urlencode({"id": series_id, "cosd": start.isoformat(), "coed": end.isoformat()})
+        return parse_fred_csv(self._get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?{q}", user_agent).decode("utf-8", "replace"), series_id)
+
     def fetch_risk_free(self, start: date, end: date) -> list[Point]:
-        q = urllib.parse.urlencode({"id": RISK_FREE_ID, "cosd": start.isoformat(), "coed": end.isoformat()})
-        return parse_fred_csv(self._get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?{q}", self.FRED_UA).decode("utf-8", "replace"))
+        return self.fetch_fred(RISK_FREE_ID, start, end, self.FRED_UA)
 
 
 # ---- cache + fallback ----
@@ -200,6 +207,11 @@ class PriceStore:
         elif not covers and not have:
             raise PriceError(f"No cached prices for {name} and no price service configured. Add {path.name} (date,adj_close) to {self.dir}.")
         return [p for p in have if start <= p.day <= end]
+
+    def house_prices(self, start: date, end: date) -> Series:
+        """The public house-price index (HOUSE_PRICE_ID), cached like prices. It is published about two months late, so
+        a network store asks again each time and a cache-only store uses what it has."""
+        return Series(symbol=HOUSE_PRICE_ID, points=self._load(HOUSE_PRICE_ID, start, end, lambda: self.client.fetch_fred(HOUSE_PRICE_ID, start, end)))
 
     def series(self, symbol: str, start: date, end: date) -> Series:
         sym = symbol.strip().upper()
