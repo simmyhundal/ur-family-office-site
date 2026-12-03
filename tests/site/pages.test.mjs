@@ -80,19 +80,22 @@ test("the owner is not described as an MBA student (About, site.json)", async ()
   for (const rel of PAGES) assert.ok(!/(Hundal|founder|I am|I'm)[^.<]{0,60}MBA student/i.test(await read(rel)), rel || "home");
 });
 
-test("Home shows the real Plus demo on a MacBook (not a phone) and links it as 'Try Plus'", async () => {
+test("Home shows the real Plus demo on a MacBook (not a phone) and links it as 'See demo'", async () => {
   const home = await read("");
-  assert.match(home, /<a class="btn big" href="plus-demo\/" aria-label="Try Plus with a sample household">Try Plus </);
+  // Interview 2026-12-02: "Try Plus" read as buying. The button says demo, and the line under it says invented, no sign-up.
+  assert.match(home, /<a class="btn big" href="plus-demo\/" aria-label="See the Plus demo with an invented household">See demo </);
+  assert.match(home, /<p class="demo-note">An invented household\. No sign-up\.<\/p>/);
+  assert.ok(!home.includes(">Try Plus "), "no 'Try Plus' button (it read as buying)");
   const fig = home.match(/<figure class="mac-wrap[\s\S]*?<\/figure>/)[0];
   assert.match(fig, /<a class="mac" href="plus-demo\/"/); assert.match(fig, /class="mac-lid"/); assert.match(fig, /class="mac-base"/);
   assert.match(fig, /<img src="img\/plus-mac-light\.png"[^>]*width="1280" height="800"/); assert.match(fig, /srcset="img\/plus-mac-dark\.png"/);
-  assert.match(fig, /on a Mac/); assert.match(fig, /<span class="shot-tag">Click to see UFO Plus<\/span>/);
+  assert.match(fig, /on a Mac/); assert.match(fig, /<span class="shot-tag">See the UFO Plus demo<\/span>/);
   assert.doesNotMatch(home.match(/<section class="section plus-band"[\s\S]*?<\/section>/)[0], /phone/i, "no phone preview of Plus (decision 0014: a Mac app)");
   assert.doesNotMatch(home, /plus-demo-(light|dark)|class="phone/);
   const css = await readFile(new URL("style.css", site), "utf8");
   assert.doesNotMatch(css, /\.phone\b|hover-phone/, "the phone frame CSS is gone");
   for (const f of ["img/plus-mac-light.png", "img/plus-mac-dark.png", "plus-demo/index.html"]) await stat(new URL(f, site));
-  assert.equal(home.split(">Try Plus ").length - 1, 1, "said once on Home (issue 239)");
+  assert.equal(home.split(">See demo ").length - 1, 1, "said once on Home (issue 239)");
   assert.ok(!home.includes('href="signup/?plan=plus"'), "Home's Plus card opens the demo, not the purchase path (owner, 2026-11-27); the header has Get Plus");
 });
 

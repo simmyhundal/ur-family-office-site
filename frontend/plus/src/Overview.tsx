@@ -27,7 +27,7 @@ export function Overview({data,benchmark,period,onBenchmark,onPeriod,sel,setSel}
  const lede=compareWords(who?.subject??'Your investments are',view.comparison&&view.irr!=null&&view.comparison.irr!=null?view.irr-view.comparison.irr:null,benchmark,view.annualized&&period!=='1y'?`a year ${span}`:span);
  return <CardStack className="overview">
  <PageHeader title="Overview"/>
- {fam&&sel&&setSel&&<>{fam.people.length>1&&<PeopleToggles sticky people={fam.people} on={sel.on} onToggle={toggle}/>}<MoneyMapCard className="overview-map" data={fam} sel={sel} setSel={setSel}/></>}
+ {fam&&sel&&setSel&&<>{fam.people.length>1&&<PeopleToggles people={fam.people} on={sel.on} onToggle={toggle}/>}<MoneyMapCard className="overview-map" data={fam} sel={sel} setSel={setSel}/></>}
  <Card className="overview-hero" data-tier={who?'family':undefined} data-label={`${who?.title??'Your portfolio'} vs. ${benchmark}`}>{lede.tone!=='neutral'||view.comparison?.irr!=null&&view.irr!=null?<Takeaway tone={lede.tone}>{lede.text}</Takeaway>:null}<div className="ui-headline-controls"><h2>{who?<><FamilyMark name={names.family}/> {who.title}</>:<>{o.accounts} {o.accounts===1?'account':'accounts'}</>}</h2><SelectField label="Benchmark" tone="benchmark" hideLabel value={benchmark} options={tupleOptions(data.benchmarks)} onChange={onBenchmark}/></div>
  <RoiExhibit layout="value" benchmark={benchmark} own={{value:view.value,irr:view.irr,basis:view.annualized?'/year':undefined}} bench={{value:view.comparison?.value,irr:view.comparison?.irr}}
   between={<PeriodSelector value={period} onChange={onPeriod}/>}

@@ -13,7 +13,9 @@
 .pt i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1}
 .pt[aria-pressed=true]{color:var(--ink);border-color:var(--family);background:var(--family-soft)}
 .pt[aria-pressed=true] i{background:var(--family);border-color:var(--family);color:var(--family-ink)}
-.ppl-inline{position:static;border-bottom:0;margin-top:0;padding:0}
+/* top:auto: `.plus-ui [data-tier=family]` makes the row position:relative, and .ppl's top:57px then pushed it 57px down over the
+   next exhibit (the "floating bar" in the 2026-12-02 interview). */
+.ppl-inline{position:static;top:auto;border-bottom:0;margin-top:0;padding:0}
 .pt[aria-pressed=true] i::before{content:"✓"}
 .pt:disabled{cursor:not-allowed;opacity:.6}.pt:disabled i::before{content:"🔒";font-size:10px}
 /* Who's included: big toggle cards */
