@@ -50,10 +50,14 @@ test('public household runs all three shared tabs and changes benchmark, period 
   await until(()=>details.textContent!.includes(account.selectedOptions[0].textContent!));
   w.UFOBridge.navigate('next');const next=w.document.getElementById('react-next')!;
   await until(()=>!next.hidden);
-  assert.ok(next.querySelector('.ui-gate.blur'),'Next steps starts locked until a choice is confirmed');
+  // What if… opens looking ahead (issue 463); the history replay and its portfolio picker are under Looking back.
+  assert.match(next.textContent!,/WHAT IF ANALYSIS/);assert.ok(!next.querySelector('.ui-gate'),'looking ahead hides the replay');
+  ([...next.querySelectorAll('button')].find(b=>b.textContent==='Looking back') as HTMLButtonElement).click();
+  await until(()=>!!next.querySelector('.ui-gate'));
+  assert.ok(next.querySelector('.ui-gate.blur'),'the replay starts locked until a choice is confirmed');
   const rule=next.querySelector('select[aria-label="Proposed portfolio"]') as HTMLSelectElement;
   rule.value='fixed:SPY-80';rule.dispatchEvent(new w.Event('change',{bubbles:true}));
-  (next.querySelector('input[type=checkbox]') as HTMLInputElement).click();
+  (next.querySelector('.ui-pick input[type=checkbox]') as HTMLInputElement).click();
   await until(()=>!(next.querySelector('.ui-gate-go') as HTMLButtonElement).disabled);
   (next.querySelector('.ui-gate-go') as HTMLButtonElement).click();
   await until(()=>!next.querySelector('.ui-gate.blur'));assert.match(next.textContent!,/Risk versus return/);

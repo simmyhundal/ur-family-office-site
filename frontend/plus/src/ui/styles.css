@@ -99,3 +99,12 @@
 .plus-ui .ui-family-people button[aria-pressed=true]::before{content:"✓";color:var(--family);font-weight:800}
 @keyframes ui-family-sheen{to{background-position:300% 0}}
 @media(prefers-reduced-motion:reduce){.plus-ui .ui-card[data-tier=family]::after,.plus-ui .ui-family-mark,.plus-ui .ui-source-track i.ui-family-bar{animation:none}}
+
+/* NumberField (what-if levers, issue 463) */
+.plus-ui .ui-number-field{display:flex;flex-direction:column;gap:5px;min-width:0}.plus-ui .ui-number-wrap{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--t-radius-sm,10px);background:var(--t-field,var(--surface));color:var(--ink-3);font-size:14px}.plus-ui .ui-number-wrap:focus-within{outline:2px solid var(--accent);outline-offset:2px}.plus-ui .ui-number-wrap input{flex:1;min-width:0;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:8px 0;-moz-appearance:textfield}.plus-ui .ui-number-wrap input:focus{outline:none}
+.plus-ui .ui-band-chart .ui-band{opacity:.08}.plus-ui .ui-band-chart .ui-band[data-highlight]{opacity:.24}
+.plus-ui .ui-whatif-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}.plus-ui .ui-whatif-controls .ui-select-field{width:100%}.plus-ui .ui-whatif-horizon{display:flex;flex-direction:column;gap:7px}.plus-ui .ui-whatif-horizon .ui-periods{margin:0}
+@media(min-width:700px){.plus-ui .ui-whatif-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.plus-ui .ui-whatif-levers{display:grid;gap:8px}.plus-ui .ui-whatif-levers fieldset{display:grid;gap:10px}.plus-ui .ui-whatif tr[aria-current] th{font-weight:750}
+@media(min-width:700px){.plus-ui .ui-whatif-levers{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}}
+@media(max-width:699px){.plus-ui .ui-whatif-delta{display:block}.plus-ui .ui-whatif td{white-space:nowrap}}

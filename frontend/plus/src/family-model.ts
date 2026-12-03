@@ -4,7 +4,7 @@ export type Person={id:string;name:string;sub:string;accts:number};
 // A home is either the demo's purchase history (price, idx, down, pay...) or a manual estimate (value only, owner-typed).
 // A rental also has rent: a year's rent received, net of costs; it counts as money out of the home.
 // A home you live in saves rent: rent_saved_monthly as typed, else 0.4% of its value a month (src/ufo/family.py rent_saved_at).
-export type Home={p:string;name:string;yr?:number;price?:number;idx?:number;value?:number;bal:number;down?:number;pay?:number;payYrs?:number;tax?:number;rent?:number;rent_saved_monthly?:number};
+export type Home={p:string;name:string;yr?:number;price?:number;idx?:number;value?:number;bal:number;down?:number;pay?:number;payYrs?:number;tax?:number;rent?:number;rent_saved_monthly?:number;kind?:'commercial'};
 // A private business stake from the local config: value = net revenue x multiple x ownership, never an appraisal.
 export type Stake={p:string;name:string;pct:number;rev:number;mult:number;value:number;placeholder?:boolean};
 export type Bank={p:string;name:string;balance:number;asof?:string};
@@ -14,7 +14,7 @@ export type Advisor={p:string;value:number;fee:number;years:number[];gross:numbe
 /** One asset outside the investment accounts, graded in Python (src/ufo/family.py asset_rows) with the same IRR and
  * benchmark functions as an account. bench: per benchmark symbol. Banks carry value only. */
 export type AssetBench={irr:number|null;excess:number|null;end:number|null;note?:string};
-export type FamilyAsset={id:string;kind:'home'|'rental'|'business'|'bank'|'crypto';name:string;p:string;owner:string;value:number;irr?:number|null;since?:string;put_in?:number;rent_saved?:{monthly:number;estimated:boolean};bench?:Record<string,AssetBench>;asof?:string};
+export type FamilyAsset={id:string;kind:'home'|'rental'|'commercial'|'business'|'bank'|'crypto';name:string;p:string;owner:string;value:number;irr?:number|null;since?:string;put_in?:number;rent_saved?:{monthly:number;estimated:boolean};bench?:Record<string,AssetBench>;asof?:string};
 /** Overview for a set of people (src/ufo/family.py views): key = selected ids sorted and joined by '+'. Same shape as Overview. */
 export type FamilyView={irr:number|null;value:number;months:string[];values:number[];estimated:boolean[];benchmarks:Record<string,import('./types').Benchmark>;windows:Record<string,import('./types').OverviewWindow>};
 export type FamilyData={views?:Record<string,FamilyView>;assets?:FamilyAsset[];crypto?:{p:string;name:string;flows:[string,number][];value:number}[];people:Person[];base:Record<string,{pub:number;cash:number;cry:number}>;perf?:Record<string,Perf>;homes:Home[];biz?:Biz;stakes?:Stake[];banks?:Bank[];advisor?:Advisor;now:number;asof?:string;invented?:boolean};

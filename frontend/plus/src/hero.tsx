@@ -33,6 +33,7 @@ export function heroPeriod(item:HeroItem){return item.y1?'Last 12 months':item.s
 export function heroNote(item:HeroItem){
  const asof=item.y1?.index_asof;
  if(item.kind==='home'||item.kind==='rental')return `Estimate: FHFA US index${asof?` to ${formatDate(asof)}`:''}; ${item.kind==='home'?'rent saved':'net rent'} counted.`;
+ if(item.kind==='commercial')return 'Estimate: your value; net rent counted.';
  if(item.kind==='business')return 'Estimate: yearly valuations; after-tax pay given up counts as invested.';
  return '';
 }

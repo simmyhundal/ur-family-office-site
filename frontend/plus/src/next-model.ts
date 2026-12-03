@@ -13,7 +13,9 @@ export type SameDates={error?:string;from?:string;to?:string;months?:number;stan
 export type Mix={key:string;name:string;group?:string;weights:Record<string,number>;desc:string;error?:string;
  history?:{from:string;to:string;ann:number|null;vol:number|null;worst_fall:number|null};compare?:SameDates;
  /** The portfolio's monthly return on the household's month-ends, for the risk-versus-return chart. */
- grid_returns?:(number|null)[]};
+ grid_returns?:(number|null)[];
+ /** WHAT IF ANALYSIS (src/ufo/whatif_forward.py index_facts): rolling 10-year range, worst stretch, 2008-09 fall, last 5/10 years. */
+ forward?:import('./whatif-model').Range&{label?:string}};
 export type Today={total:number;funds:{symbol:string;name?:string;weight:number;value:number;cash?:boolean}[];lines:{label:string;value:number;weight:number}[]};
 /** The household's month-ends, with what the page needs to recompute the total for any set of swapped accounts. */
 export type Grid={months:string[];values:number[];net:number[];weighted:number[];rf:number[];window:number;members:string[];actual:Record<string,number[]>;

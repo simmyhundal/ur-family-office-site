@@ -103,6 +103,7 @@ def parse_yahoo_chart(payload: dict, symbol: str) -> list[Point]:
 
 
 HOUSE_PRICE_ID = "HPIPONM226S"  # FRED: FHFA US house price index, purchase only, monthly, seasonally adjusted
+COMMERCIAL_PRICE_ID = "COMREPUSQ159N"  # FRED (BIS): US commercial real estate prices, % change from a year earlier, quarterly, since 2005
 
 
 def parse_fred_csv(text: str, series_id: str = RISK_FREE_ID) -> list[Point]:
@@ -212,6 +213,10 @@ class PriceStore:
         """The public house-price index (HOUSE_PRICE_ID), cached like prices. It is published about two months late, so
         a network store asks again each time and a cache-only store uses what it has."""
         return Series(symbol=HOUSE_PRICE_ID, points=self._load(HOUSE_PRICE_ID, start, end, lambda: self.client.fetch_fred(HOUSE_PRICE_ID, start, end)))
+
+    def fred(self, series_id: str, start: date, end: date) -> Series:
+        """Any public FRED series, cached like prices (the what-if's growth ranges: COMMERCIAL_PRICE_ID)."""
+        return Series(symbol=series_id, points=self._load(series_id, start, end, lambda: self.client.fetch_fred(series_id, start, end)))
 
     def series(self, symbol: str, start: date, end: date) -> Series:
         sym = symbol.strip().upper()

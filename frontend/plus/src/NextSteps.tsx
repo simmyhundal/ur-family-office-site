@@ -2,6 +2,8 @@
 // account replay on the right. Information, not advice. Nothing here places orders or moves money; draft trades are read-only.
 import {useState} from 'react';
 import {AdoptionTracking} from './AdoptionTracking';
+import {WhatIf,WHATIF_FINE_PRINT} from './WhatIf';
+import type {WhatIfData,WhatIfAsset} from './whatif-model';
 import {ChoiceGate} from './ui/ChoiceGate';
 import {Card,CardHeader,CardStack,PageHeader,SplitLayout,SelectField,CheckRow,Disclosure,StatusMessage,DataTable,AllocationBreakdown,Metric,MetricPair,ComparisonSummary,DataCoverage} from './ui/components';
 import {TimeSeriesChart,RiskScatterChart,type ScatterPoint} from './ui/charts';
@@ -119,13 +121,23 @@ export function NextSteps({data,benchmark,initial}:{data:NextData;initial?:{pick
  const n=data.nextSteps,list=portfolios(n),accounts=n?.accounts??[];
  const start=initial??remembered,ok=start&&list.some(m=>m.key===start.pick)?start:null;
  const [pick,setPick]=useState(ok?.pick??''),[chosen,setChosen]=useState<string[]>(ok?.chosen.filter(id=>accounts.some(a=>a.id===id))??[]),[confirmed,setConfirmed]=useState(!!ok);
- if(!n)return null;
+ const whatif=(data as NextData&{whatif?:WhatIfData}).whatif;
+ // WHAT IF ANALYSIS (issue 463): one destination dropdown for the page (`pick`: a portfolio, or residential real estate),
+ // and one toggle. Looking back shows the history replay below; looking ahead shows the forward ranges and stress tests.
+ const [mode,setMode]=useState<'back'|'ahead'>('ahead');
+ const onAsset=(a:WhatIfAsset)=>{if(a.kind==='account'){const acct=a.id.replace(/^account-/,'');if(accounts.some(x=>x.id===acct))setChosen([acct]);}};
+ const card=whatif?<WhatIf data={whatif} mixes={list} dest={pick} onDest={v=>{setPick(v);setConfirmed(false);}} mode={mode} onMode={setMode} onAsset={onAsset}/>:null;
+ if(!n&&!whatif)return null;
+ if(!n)return <CardStack className="next-steps"><PageHeader title="What if…"/>{card}
+  <Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure></CardStack>;
  const mix=list.find(m=>m.key===pick);
  const standins=mix?.compare?.standins??[];
  const confirm=()=>{remembered={pick,chosen};setConfirmed(true);};
  return <CardStack className="next-steps">
- <PageHeader title="Next steps"/>
- {n.error?<StatusMessage kind="error">{n.error}</StatusMessage>:<>
+ <PageHeader title="What if…"/>
+ {card}
+ {n.error?<><StatusMessage kind="error">{n.error}</StatusMessage>{whatif&&<Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure>}</>:<>
+ {(mode==='back'||!whatif)&&<>
  <ChoiceGate heading="Your choice" confirmed={confirmed&&!!mix} canConfirm={!!mix} confirmLabel="Show results" onConfirm={confirm} onChange={()=>setConfirmed(false)}
   summary={mix?`${title(mix)} · ${chosen.length} of ${accounts.length} accounts`:''}
   picker={<Choice list={list} mix={mix} onMix={setPick} n={n} chosen={chosen} onChosen={setChosen}/>}
@@ -140,7 +152,9 @@ export function NextSteps({data,benchmark,initial}:{data:NextData;initial?:{pick
   <h2 id="track-change" className="ui-track-title">Track a change you made</h2>
   <p className="ui-caption">Separate from the proposed portfolio above: once you have changed your real holdings, this compares what happened with keeping the old ones.</p>
   <AdoptionTracking tracking={n.adoptionTracking} accounts={accounts}/></section>}
+ </>}
  <Disclosure variant="card" title="Fine print">
+  {whatif&&WHATIF_FINE_PRINT.map((x,i)=><p key={'w'+i}>{x}</p>)}
   {standins.length?<p>Stand-ins before a fund existed: {standins.map(s=>`${s.standin} for ${s.fund} before ${formatDate(s.before)}`).join('; ')}.</p>:null}
   {mix?.compare?.current_left_out?.length?<p>Left out of your portfolio (no prices): {mix.compare.current_left_out.join(', ')}. Cash and accounts without fund holdings are left out too.</p>:<p>Your portfolio here is your priced funds at today’s weights; cash and accounts without fund holdings are left out.</p>}
   {n.history_note&&<p>{n.history_note}</p>}{n.assumptions?.length?<ul>{n.assumptions.map((x,i)=><li key={i}>{x}</li>)}</ul>:null}

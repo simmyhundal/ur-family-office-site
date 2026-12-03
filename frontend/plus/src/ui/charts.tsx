@@ -75,3 +75,35 @@ export function RiskScatterChart({points,label,xTitle,yTitle,inspect=false}:{poi
  {inspect&&(()=>{const v=good.find(x=>x.key===picked)??good[0];return <p className="ui-point-readout" aria-live="polite" data-tone={v.role}><b>{v.label}</b><span>Return {percent(v.y,true)} /yr</span><span>Volatility {percent(v.x)}</span><span>Sharpe {ratio(v.sharpe)}</span></p>;})()}
  </div>;
 }
+export type Band={key:string;label:string;role:Role;lo:number[];mid:number[];hi:number[]};
+/** Value ranges forward in time (the what-if, issue 463): per series a shaded low–high band and its middle line, on a
+ * shared year axis. Tap, hover or arrow keys pick a year; the readout lists each middle value and its range. `marker` puts
+ * one observed point on the chart (an actual value inside a projection that started in the past). */
+export function BandChart({years,bands,label,marker,highlight}:{years:number[];bands:Band[];label:string;marker?:{year:number;value:number;label:string;role:Role};highlight?:string}){
+ const [box,boxWidth]=useChartWidth();
+ const [picked,setPicked]=useState<{key:string;index:number}|null>(null);
+ const key=years.join()+'/'+bands.map(b=>b.key+':'+b.mid.at(-1)).join('/');
+ const active=picked?.key===key?picked.index:years.length-1;
+ const ok=bands.filter(b=>b.mid.length===years.length&&b.mid.every(Number.isFinite));
+ if(years.length<2||!ok.length)return <div ref={box}><StatusMessage kind="missing">This projection is unavailable.</StatusMessage></div>;
+ const p=plotLayout(undefined,undefined,boxWidth),all=ok.flatMap(b=>[...b.lo,...b.hi]).concat(marker?[marker.value]:[]),bounds=moneyAxis(all,false);
+ const x0=years[0],span=years.at(-1)!-x0||1;
+ const X=(y:number)=>p.l+(y-x0)/span*(p.w-p.l-p.r),Y=(v:number)=>p.t+(bounds.hi-v)/(bounds.hi-bounds.lo||1)*(p.h-p.t-p.b);
+ const pick=(i:number)=>setPicked({key,index:Math.max(0,Math.min(years.length-1,i))});
+ const order=[...ok].sort((a,b)=>(a.key===highlight?1:0)-(b.key===highlight?1:0));
+ return <div ref={box} className="ui-chart ui-band-chart chart-wrap" tabIndex={0} role="group" aria-label={`${label}. Use arrow keys to pick a year.`} onKeyDown={e=>{const move={ArrowLeft:active-1,ArrowRight:active+1,Home:0,End:years.length-1}[e.key];if(move!=null){e.preventDefault();pick(move);}}}>
+ <ChartFrame layout={p} label={label} onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();if(!r.width)return;const y=x0+((e.clientX-r.left)/r.width*p.w-p.l)/(p.w-p.l-p.r)*span;pick(Math.round(y-x0));}}>
+ <Axis direction="y" ticks={bounds.ticks} position={Y} format={moneyTick} layout={p}/>
+ {order.map(b=>{const c=seriesStyle(b.role).color;return <g key={b.key} data-series={b.key}>
+  <path className="ui-band" data-highlight={b.key===highlight||undefined} d={`M${years.map((y,i)=>`${X(y)},${Y(b.hi[i])}`).join(' L')} L${[...years].reverse().map((y,j)=>`${X(y)},${Y(b.lo[years.length-1-j])}`).join(' L')} Z`} fill={c} stroke="none" aria-hidden="true"/>
+  <path d={`M${years.map((y,i)=>`${X(y)},${Y(b.mid[i])}`).join(' L')}`} fill="none" stroke={c} strokeWidth={b.key===highlight?3:2} strokeDasharray={seriesStyle(b.role).dash} data-role={b.role}/>
+ </g>;})}
+ {marker&&marker.year>=x0&&marker.year<=years.at(-1)!&&<g aria-label={marker.label}><circle cx={X(marker.year)} cy={Y(marker.value)} r={5} fill="var(--surface)" stroke={seriesStyle(marker.role).color} strokeWidth={2.5}/></g>}
+ <line x1={X(years[active])} x2={X(years[active])} y1={p.t} y2={p.h-p.b} stroke="var(--ink-3)" strokeDasharray="2 4"/>
+ {ok.map(b=><circle key={b.key} cx={X(years[active])} cy={Y(b.mid[active])} r={3.5} fill={seriesStyle(b.role).color}/>)}
+ <Axis direction="x" ticks={[0,years.length-1]} position={i=>X(years[i])} format={i=>String(Math.floor(years[i]))} layout={p}/>
+ </ChartFrame>
+ <Legend items={[...ok.map(b=>({label:b.label,role:b.role})),...(marker?[{label:marker.label,role:marker.role,marker:'ring' as const}]:[])]}/>
+ <DateInspector date="" heading={String(Math.floor(years[active]))} values={ok.map(b=>({label:b.label,value:b.mid[active],role:b.role}))} previous={()=>pick(active-1)} next={()=>pick(active+1)} atStart={active===0} atEnd={active===years.length-1}/>
+ </div>;
+}
