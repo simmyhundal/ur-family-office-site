@@ -51,7 +51,7 @@ test('public household runs all three shared tabs and changes benchmark, period 
   w.UFOBridge.navigate('next');const next=w.document.getElementById('react-next')!;
   await until(()=>!next.hidden);
   // What if… opens looking ahead (issue 463); the history replay and its portfolio picker are under Looking back.
-  assert.match(next.textContent!,/WHAT IF ANALYSIS/);assert.ok(!next.querySelector('.ui-gate'),'looking ahead hides the replay');
+  assert.match(next.textContent!,/What if/);assert.ok(!next.querySelector('.ui-gate'),'looking ahead hides the replay');
   ([...next.querySelectorAll('button')].find(b=>b.textContent==='Looking back') as HTMLButtonElement).click();
   await until(()=>!!next.querySelector('.ui-gate'));
   assert.ok(next.querySelector('.ui-gate.blur'),'the replay starts locked until a choice is confirmed');

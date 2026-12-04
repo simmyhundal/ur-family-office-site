@@ -12,8 +12,6 @@
 [data-def]{cursor:help;text-decoration:underline dotted var(--ink-3);text-underline-offset:3px;text-decoration-thickness:1px}
 [data-def]:hover,[data-def]:focus-visible{text-decoration-color:var(--ink)}
 svg [data-def]{outline:none}
-.pop{position:fixed;z-index:60;max-width:min(300px,calc(100vw - 16px));background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:2px;font:400 13px/1.45 var(--t-body);box-shadow:var(--shadow-up)}
-.pop b{display:block;font-weight:700;font-size:13.5px;margin-bottom:2px}
 /* Sankey */
 .sk-wide{display:block}.sk-narrow{display:none}
 .sk svg{display:block;width:100%;height:auto;overflow:visible}

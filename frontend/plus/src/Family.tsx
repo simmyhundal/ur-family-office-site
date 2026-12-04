@@ -2,12 +2,12 @@
 // Shown only when the page data carries a `family` block. Invented figures in the demo. Information, not investment advice.
 import {useMemo,useState,type ReactNode} from 'react';
 import {Card,CardStack,PageHeader,Takeaway,Disclosure} from './ui/components';
-import {useDefinitions} from './ui/definitions';
+import {useDefinitions,IRR_DEF} from './ui/definitions';
 import {useWidth} from './tax-sankey';
 import {amounts,advisorPaths,bizIrr,bizValue,hasHistory,homeCash,homeEq,kinds,pct,people,sum,usd,usdK,usdM,type Amounts,type FamilyData,type Selection} from './family-model';
 
 const DEFS:Record<string,[string,string]>={
- irr:['Return per year (IRR)','The yearly growth rate that turns the dated money in and out into today’s value. Comparable across accounts.'],
+ irr:IRR_DEF,
  vti:['VTI','A fund that holds the whole US stock market.'],
  mix:['60/40','60% in a total US stock fund (VTI) and 40% in a total US bond fund (BND).'],
  sweat:['Pay given up','The pay Mom & Dad could earn elsewhere minus the salary they took. It counts as money put in.'],

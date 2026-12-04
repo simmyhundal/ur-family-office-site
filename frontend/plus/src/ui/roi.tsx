@@ -6,6 +6,7 @@ import type {ReactNode} from 'react';
 import {MetricPair,ComparisonSummary,StatusMessage} from './components';
 import {TimeSeriesChart} from './charts';
 import {money,percent} from './format';
+import {IRR} from './definitions';
 
 export type RoiChart={dates:string[];own:(number|null)[];bench?:(number|null)[];ownLabel:string;benchLabel:string;ownKey?:string;benchKey?:string;label:string;estimated?:boolean[];quality?:'estimated';resetKey?:string;zeroBaseline?:boolean};
 export type RoiProps={
@@ -23,8 +24,8 @@ export type RoiProps={
 };
 export function RoiExhibit({benchmark,own,bench,layout,excess,showExcess=false,missing,between,chart}:RoiProps){
  const pair=layout==='value'
-  ?<MetricPair left={{label:own.label??'Your investments',hideLabel:true,value:money(own.value),detail:<span className="portfolio-irr" aria-label={`${own.basis==='/year'?'Annual':'Period'} IRR ${percent(own.irr,true)}`}>{percent(own.irr,true)}</span>}} right={{label:benchmark,hideLabel:true,tone:'benchmark',value:money(bench.value),detail:<span aria-label={`${own.basis==='/year'?'Annual':'Period'} IRR ${percent(bench.irr,true)}`}>{percent(bench.irr,true)}</span>}}/>
-  :<MetricPair left={{label:`IRR${own.since??''}`,value:percent(own.irr,true),basis:own.basis}} right={{label:`${benchmark} IRR${own.since??''}`,tone:'benchmark',value:percent(bench.irr,true),basis:own.basis}}/>;
+  ?<MetricPair left={{label:own.label??'Your investments',hideLabel:true,value:money(own.value),detail:<span className="portfolio-irr" aria-label={`${own.basis==='/year'?'Annual':'Period'} IRR ${percent(own.irr,true)}`}>{<IRR>{percent(own.irr,true)}</IRR>}</span>}} right={{label:benchmark,hideLabel:true,tone:'benchmark',value:money(bench.value),detail:<span aria-label={`${own.basis==='/year'?'Annual':'Period'} IRR ${percent(bench.irr,true)}`}>{<IRR>{percent(bench.irr,true)}</IRR>}</span>}}/>
+  :<MetricPair left={{label:<><IRR/>{own.since??''}</>,value:percent(own.irr,true),basis:own.basis}} right={{label:<>{benchmark} <IRR/>{own.since??''}</>,tone:'benchmark',value:percent(bench.irr,true),basis:own.basis}}/>;
  return <>{pair}
   {showExcess&&(excess!=null||missing===undefined?<ComparisonSummary difference={excess}>Excess {percent(excess,true)}</ComparisonSummary>:missing??null)}
   {between}

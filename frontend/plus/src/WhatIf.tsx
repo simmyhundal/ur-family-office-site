@@ -2,15 +2,17 @@
 // residential real estate); keeping it is the baseline. "Looking ahead" runs today's figures forward 5, 10 or 15 years as
 // ranges, with levers and stress tests; "Looking back" replays the same choice from 5 or 10 years ago on what actually
 // happened (hindsight). Figures from whatif-model.ts, which mirrors src/ufo/whatif_forward.py. Nothing here moves money.
-import {useState} from 'react';
-import {Card,SelectField,SegmentedControl,NumberField,Disclosure,DataTable,StatusMessage,SourceLine,Takeaway,CheckRow,type Role,type Option as SelectOption} from './ui/components';
+import {useState,type ReactNode} from 'react';
+import {Card,SelectField,SegmentedControl,NumberField,Disclosure,DataTable,StatusMessage,Takeaway,CheckRow,type Role,type Option as SelectOption} from './ui/components';
 import {BandChart} from './ui/charts';
 import {money} from './ui/format';
+import {Info,Term,IRR} from './ui/definitions';
 import {ranges,stress,proceeds,held,breakdown,REFI_TEST,type Option,type WhatIfData,type WhatIfAsset,type Range,type Tax,type Inputs} from './whatif-model';
 import type {Mix} from './next-model';
 
 export const RES='res';
 type Key='keep'|'dest'|'spy';
+type JSX=ReactNode;
 const ROLE:Record<Key,Role>={keep:'portfolio',dest:'proposal',spy:'benchmark'};
 const SPY_KEY='fixed:SPY-100';
 const short=(n:number)=>{const a=Math.abs(n);return a>=1e6?'$'+(a/1e6).toFixed(2)+'M':'$'+Math.round(a/1e3)+'K';};
@@ -23,7 +25,7 @@ const now=(asof:string)=>+asof.slice(0,4)+(+asof.slice(5,7)-1)/12;
 /** Where the money goes, in a few words: 'residential', 'the S&P 500', 'US large cap 60/40'. */
 export function destWords(dest:string,mix?:Pick<Mix,'name'|'key'>){return dest===RES?'residential':mix?.key===SPY_KEY?'the S&P 500':(mix?.name.split(' · ')[0]??'the portfolio');}
 /** The destination dropdown's options: residential real estate, then the page's portfolios in their own order and groups. */
-export function destOptions(mixes:Pick<Mix,'key'|'name'|'group'>[]):SelectOption[]{return [{value:RES,label:'Residential real estate',group:'Real estate'},...mixes.map(m=>({value:m.key,label:m.name,group:m.group??'Portfolios'}))];}
+export function destOptions(mixes:Pick<Mix,'key'|'name'|'group'>[]):SelectOption[]{return [{value:RES,label:'Residential investment property',group:'Real estate'},...mixes.map(m=>({value:m.key,label:m.name,group:m.group??'Portfolios'}))];}
 
 /** The headline (14 words at most): selling for the destination against keeping the asset, middle case, in dollars. */
 export function headline(dest:string,asset:Pick<WhatIfAsset,'name'>,gap:number,when:string,mix?:Pick<Mix,'name'|'key'>){
@@ -44,7 +46,7 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
  const [mids,setMids]=useState<Partial<Record<Key,number>>>({});
  const [taxIn,setTax]=useState<{federal:number;niit:boolean;state:number}|null>(null);
  const [loan,setLoan]=useState<number|null>(null),[rate,setRate]=useState<number|null>(null),[term,setTerm]=useState<number|null>(null),[yld,setYld]=useState<number|null>(null),[income,setIncome]=useState<number|null>(null);
- const title=<div className="ui-card-header"><div><h2 id="whatif-title">WHAT IF ANALYSIS</h2></div></div>;
+ const title=<div className="ui-card-header"><div><h2 id="whatif-title">What if</h2></div></div>;
  if(!data||!assets.length)return <Card>{title}<StatusMessage kind="missing">Add a property or business to compare choices.</StatusMessage></Card>;
  const asset=assets.find(a=>a.id===id)??assets[0],d=data.defaults,dest=pick||RES,mix=mixes.find(m=>m.key===dest);
  const pasts=asset.past??[],past=mode==='back'?(pasts.find(p=>String(p.back)===back)??pasts[0]):undefined;
@@ -55,11 +57,11 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
  const option:Record<Key,Option>={keep:'keep',dest:dest===RES?'res':'market',spy:'market'};
  const keys:Key[]=dest===SPY_KEY?['keep','dest']:['keep','dest','spy'];
  const source:Record<Key,(Range&{label?:string})|undefined>={keep:data.growth[asset.growth],dest:destRange,spy:data.growth.spy};
- const label:Record<Key,string>={keep:`Keep ${theName(asset.name)}`,dest:dest===RES?'Sell, buy residential':`Sell, buy ${destWords(dest,mix)}`,spy:'Sell, buy the S&P 500'};
+ const label:Record<Key,string>={keep:asset.name,dest:dest===RES?'Residential investment property':dest===SPY_KEY?'S&P 500':mix?.name.split(' · ')[0]??'Portfolio',spy:'S&P 500'};
  const pickAsset=(v:string)=>{setId(v);setBack('');setLoan(null);setIncome(null);const a=assets.find(x=>x.id===v);if(a)onAsset?.(a);};
  const controls=<div className="ui-whatif-controls">
-  <SelectField label="Asset" value={asset.id} onChange={pickAsset} options={assets.map(a=>({value:a.id,label:a.owner?`${a.name} · ${a.owner}`:a.name}))}/>
-  <SelectField label="Sell it and buy" tone="proposal" value={dest} onChange={onDest} options={destOptions(mixes)}/>
+  <SelectField label="Asset to sell" value={asset.id} onChange={pickAsset} options={assets.map(a=>({value:a.id,label:a.owner?`${a.name} · ${a.owner}`:a.name}))}/>
+  <SelectField label="Asset to buy" tone="proposal" value={dest} onChange={onDest} options={destOptions(mixes)}/>
   {mode==='back'?<SelectField label="Start" value={past?String(past.back):''} onChange={setBack} options={pasts.map(p=>({value:String(p.back),label:`${p.back} years ago (${Math.floor(p.year)})`}))}/>
    :<div className="ui-whatif-horizon"><span className="ui-label">Years ahead</span><SegmentedControl label="Years ahead" options={d.horizons.map(y=>[String(y),`${y} years`] as const)} value={String(horizon)} onChange={v=>setHorizon(+v)}/></div>}
  </div>;
@@ -81,8 +83,8 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
    <p className="ui-caption">Actual growth since {Math.floor(years0)}, smoothed, after tax. Hindsight.</p>
    {controls}
    <BandChart years={years} highlight="dest" label={`After-tax value of each choice from ${Math.floor(years0)} to today, on actual growth`} bands={keys.map(k=>({key:k,label:label[k],role:ROLE[k],...paths[k]}))}/>
-   <DataTable label="After-tax value today"><thead><tr><th>Today, after tax</th><th>Value</th><th>A year</th></tr></thead>
-    <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td><b>{money(end(k))}</b></td><td>{pct(actual[k]!)}</td></tr>)}</tbody></DataTable>
+   <DataTable label="After-tax value today"><thead><tr><th>Today, after tax</th><th>Value</th><th><IRR/></th></tr></thead>
+    <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td><b>{money(end(k))}</b></td><td>{paths[k].mid[0]>0&&end(k)>0?pct(Math.pow(end(k)/paths[k].mid[0],1/n)-1):'—'}</td></tr>)}</tbody></DataTable>
   </Card>;
  }
 
@@ -98,11 +100,19 @@ const why=keys.map(k=>{const b=breakdown(inp,option[k],growth[k].mid),r={start:M
   // Tax takes the rounding, so each column adds up to the middle figure as shown.
   return {k,property:option[k]!=='market',...r,tax:r.start+r.growth+r.rent+r.paydown-r.end};});
  const WHY=[['Start today','start'],['Price growth','growth'],['Rent less loan payments','rent'],['Loan paid down','paydown'],['Tax on sale','tax']] as const;
- const short3=(k:Key)=>k==='keep'?'Keep':k==='dest'?(dest===RES?'Residential':destWords(dest,mix)):'S&P 500';
  const signed=(v:number)=>v>0?'+'+money(v):v<0?'−'+money(-v):money(0);
- const pctField=(text:string,v:number,set:(v:number)=>void,step=.1)=><NumberField label={text} value={v*100} unit="%" step={step} onChange={x=>set(x/100)}/>;
+ const pctField=(text:string,v:number,set:(v:number)=>void,step=.1,info?:JSX)=><NumberField info={info} label={text} value={v*100} unit="%" step={step} onChange={x=>set(x/100)}/>;
  const loans:Record<Key,boolean>={keep:asset.loan>0,dest:option.dest==='res'&&res.loan>0,spy:false};
- const cell=(k:Key,v:number|null,has=true)=>v==null||!has?<td key={k}>—</td>:<td key={k}>{money(v)}<span className="ui-caption ui-whatif-delta"> {v>=tests[k].mid?'+':'−'}{short(v-tests[k].mid)}</span></td>;
+ // Each stress cell says the rate(s) it used and the tax paid on selling at the end.
+ type Test='mid'|'worst'|'crash'|'refi';
+ const used=(k:Key,t:Test)=>{const g=growth[k],series=t==='worst'?g.worst:t==='crash'?[g.crash!,...Array(horizon-1).fill(g.mid)]:g.mid;
+  const loanRate=option[k]==='keep'?asset.rate:res.rate;
+  const rates=t==='worst'?`Growth ${pct(g.worst)} a year, all ${horizon} years.`:t==='crash'?`Growth ${pct(g.crash!)} in year one, then ${pct(g.mid)} a year.`:`Growth ${pct(g.mid)} a year.`+(t==='refi'?` Loan rate ${pct(loanRate)}, then ${pct(loanRate+REFI_TEST.add)} from year ${REFI_TEST.year}.`:'');
+  return `${rates} Tax on sale: ${money(breakdown(t==='refi'?{...inp,refi:REFI_TEST}:inp,option[k],series).tax)}.`;};
+ const ROWS:Record<Test,string>={mid:'Middle case',worst:`Worst 10-year yearly rate, every year for ${horizon} years`,crash:'2008-style crash in year one',refi:`Loan rate +${REFI_TEST.add*100} points at year ${REFI_TEST.year}`};
+ const cell=(k:Key,t:Test,has=true)=>{const v=tests[k][t];if(v==null||!has)return <td key={k}>—</td>;
+  const figure=<Term title={`${label[k]}: ${ROWS[t].toLowerCase()}`} body={used(k,t)}>{money(v)}</Term>;
+  return <td key={k}>{t==='mid'?<b>{figure}</b>:<>{figure}<span className="ui-caption ui-whatif-delta"> {v>=tests[k].mid?'+':'−'}{short(v-tests[k].mid)}</span></>}</td>;};
  return <Card className="ui-whatif" aria-labelledby="whatif-title">{title}{toggle}
  <Takeaway tone={gap>=0?'up':'down'}>{headline(dest,asset,gap,`by ${endYear}`,mix)}</Takeaway>
  <p className="ui-caption">{line}</p>
@@ -111,46 +121,41 @@ const why=keys.map(k=>{const b=breakdown(inp,option[k],growth[k].mid),r={start:M
  <p className="ui-caption">All endings are cash in the bank after tax.</p>
  <DataTable label={`After-tax value in ${endYear}`}><thead><tr><th>In {endYear}, after tax</th><th>Low</th><th>Middle</th><th>High</th></tr></thead>
   <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td>{money(paths[k].lo[horizon])}</td><td><b>{money(paths[k].mid[horizon])}</b></td><td>{money(paths[k].hi[horizon])}</td></tr>)}</tbody></DataTable>
- <DataTable label={`How each middle case adds up by ${endYear}`}><thead><tr><th>Middle case, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{short3(k)}</th>)}</tr></thead>
+ <DataTable label={`How each middle case adds up by ${endYear}`}><thead><tr><th>Middle case, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{label[k]}</th>)}</tr></thead>
   <tbody>{WHY.map(([text,f])=><tr key={f}><th>{text}</th>{why.map(w=><td key={w.k}>{!w.property&&(f==='rent'||f==='paydown')?'—':f==='start'?money(w.start):signed(f==='tax'?-w.tax:w[f])}</td>)}</tr>)}
   <tr><th>Cash after sale</th>{why.map(w=><td key={w.k}><b>{money(w.end)}</b></td>)}</tr></tbody></DataTable>
- <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{short3(k)}</th>)}</tr></thead>
-  <tbody><tr><th>Middle case</th>{keys.map(k=><td key={k}><b>{money(tests[k].mid)}</b></td>)}</tr>
-  <tr><th>Worst 10 years repeated</th>{keys.map(k=>cell(k,tests[k].worst))}</tr>
-  <tr><th>2008-style crash in year one</th>{keys.map(k=>cell(k,tests[k].crash))}</tr>
-  <tr><th>Loan rate +2 points at year {REFI_TEST.year}</th>{keys.map(k=>cell(k,tests[k].refi,loans[k]))}</tr></tbody></DataTable>
- <Disclosure title="Levers">
+ <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{label[k]}</th>)}</tr></thead>
+  <tbody>{(['mid','worst','crash','refi'] as const).map(t=><tr key={t}><th>{ROWS[t]}</th>{keys.map(k=>cell(k,t,t!=='refi'||loans[k]))}</tr>)}</tbody></DataTable>
+ <Disclosure title="Assumptions">
   <div className="ui-whatif-levers">
   <fieldset className="ui-fieldset"><legend>Growth a year, middle case</legend>
-   {keys.map(k=><div key={k}>{pctField(label[k],growth[k].mid,v=>setMids({...mids,[k]:v}))}
-    <SourceLine>{source[k]!.label??''}: {pct(source[k]!.lo)}–{pct(source[k]!.hi)}, 10th–90th percentile of rolling 10-year returns, {source[k]!.from?.slice(0,4)}–{source[k]!.to?.slice(0,4)}.</SourceLine></div>)}
+   {keys.map(k=><div key={k}>{pctField(label[k],growth[k].mid,v=>setMids({...mids,[k]:v}),.1,
+    <Info title={label[k]}>{`${source[k]!.label??''}: ${pct(source[k]!.lo)}–${pct(source[k]!.hi)}, 10th–90th percentile of rolling 10-year returns, ${source[k]!.from?.slice(0,4)}–${source[k]!.to?.slice(0,4)}.`}</Info>)}</div>)}
   </fieldset>
   {option.dest==='res'&&<fieldset className="ui-fieldset"><legend>Loan on the residential purchase</legend>
-   <NumberField label="Amount" prefix="$" step={10000} min={0} value={res.loan} onChange={setLoan}/>
+   <NumberField label="Amount" prefix="$" step={10000} min={0} value={res.loan} onChange={setLoan} info={<Info title="Loan on the purchase">Default: borrow what the sale leaves, at a typical 30-year rate.</Info>}/>
    {pctField('Rate',res.rate,setRate,.125)}
    <NumberField label="Term" unit="years" min={1} max={40} value={res.term} onChange={setTerm}/>
-   <SourceLine>Default: borrow what the sale leaves, at a typical 30-year rate.</SourceLine>
   </fieldset>}
   <fieldset className="ui-fieldset"><legend>Tax on selling</legend>
-   <SelectField label="Federal long-term rate" value={String(tax.federal)} onChange={v=>setTax({federal:+v,niit:tax.niit>0,state:tax.state})} options={[{value:'0.15',label:'15%'},{value:'0.2',label:'20%'}]}/>
-   <CheckRow checked={tax.niit>0} onChange={on=>setTax({federal:tax.federal,niit:on,state:tax.state})} title="Net investment income tax (3.8%)" detail="Applies above $200K income ($250K married)"/>
-   {pctField('State rate',tax.state,v=>setTax({federal:tax.federal,niit:tax.niit>0,state:v}))}
-   <SourceLine>{asset.exclusion?`First ${short(asset.exclusion)} of gain on a home you live in is not taxed.`:base.depreciation?`Depreciation recapture at 25% on ${money(base.depreciation)} taken: an estimate.`:'No depreciation taken.'}</SourceLine>
+   <SelectField label="Federal long-term rate" info={<Info title="Federal long-term rate">Federal tax on long-term gains, applied when selling either property or the S&P 500.</Info>} value={String(tax.federal)} onChange={v=>setTax({federal:+v,niit:tax.niit>0,state:tax.state})} options={[{value:'0.15',label:'15%'},{value:'0.2',label:'20%'}]}/>
+   <CheckRow checked={tax.niit>0} onChange={on=>setTax({federal:tax.federal,niit:on,state:tax.state})} title={<>NIIT 3.8%<Info title="Net investment income tax">An extra 3.8% federal tax on investment income, including gains on sale, when income is above $250K filing jointly ($200K single).</Info></>}/>
+   {pctField('State rate',tax.state,v=>setTax({federal:tax.federal,niit:tax.niit>0,state:v}),.1,<Info title="State rate">{`Applies to the gain on sale in every option, not to rent. ${pct(d.tax.state)} is a flat placeholder.`}</Info>)}
+   <p className="ui-caption">Depreciation recapture {Math.round(tax.recapture*100)}%<Info title="Depreciation recapture">{`Federal rate on depreciation taken on investment property. ${base.depreciation?`${money(base.depreciation)} taken on ${theName(asset.name)}, an estimate.`:`None taken on ${theName(asset.name)}.`}${asset.exclusion?` The first ${short(asset.exclusion)} of gain on a home you live in is not taxed.`:''}`}</Info></p>
   </fieldset>
   <fieldset className="ui-fieldset"><legend>Net rent, before loan payments</legend>
-   <NumberField label={`${asset.name}, a year`} prefix="$" step={1000} value={income??base.income} onChange={setIncome}/>
-   {option.dest==='res'&&pctField('Residential, share of price a year',res.yield,setYld)}
-   <SourceLine>{asset.name}: your figures.{option.dest==='res'?' Residential: a typical net yield after costs.':''}</SourceLine>
+   <NumberField label={`${asset.name}, a year`} prefix="$" step={1000} value={income??base.income} onChange={setIncome} info={<Info title="Net rent">Your figures.</Info>}/>
+   {option.dest==='res'&&pctField('Residential, share of price a year',res.yield,setYld,.1,<Info title="Residential net rent">A typical net yield after costs.</Info>)}
   </fieldset>
   </div>
  </Disclosure>
  </Card>;
 }
 /** Fine-print lines for the what-if (the page's one Fine print). */
-export const WHATIF_FINE_PRINT=['WHAT IF ANALYSIS is hypothetical: past growth rates replayed forward, not a forecast.',
+export const WHATIF_FINE_PRINT=['What if is hypothetical: past growth rates replayed forward, not a forecast.',
  'Sell choices are valued as if sold that year, after federal, investment income and state tax on the gain. Looking ahead draws the kept asset at its value less the loan, plus rent kept (after loan payments), until a sale at the end pays that tax; looking back values it after tax. Selling today repays the loan first.',
  'Net rent less loan payments (principal included) is added up without interest; a shortfall is money you add. Loan paid down adds the principal back. Start today is value less loan; after a sale, also less tax. Portfolios include dividends; property growth is price only, so rent counts once.',
- 'Stress tests: each choice’s worst 10-year stretch in its history, repeated; its worst 12 months of 2008–09 as year one, then the middle case; any loan refinanced 2 points higher in year 5, paid off over the months it had left.',
+ 'Stress tests: each choice’s worst 10-year yearly rate in its history, applied every year of the horizon; its worst 12 months of 2008–09 as year one, then the middle case; any loan refinanced 2 points higher in year 5, paid off over the months it had left.',
  'Not modelled: selling and buying costs, income tax on rent, depreciation after today, a 1031 exchange (which can defer the tax when one investment property is swapped for another), inflation.',
  'Commercial property history starts in 2005, so its range covers about one cycle. A business uses small US companies as a stand-in; an account uses its own return with the S&P 500’s spread. Retirement accounts are left out: withdrawals are taxed as income.',
- 'Looking back uses what actually happened, as one steady rate a year: hindsight. The asset’s own past value is an estimate (purchase price grown evenly to today’s).'];
+ 'Looking back uses what actually happened, as one steady rate a year: hindsight. Its IRR runs from the cash a sale at the start would have left to the value today, with rent and any shortfall counted at the end. The asset’s own past value is an estimate (purchase price grown evenly to today’s).'];

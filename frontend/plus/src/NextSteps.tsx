@@ -128,13 +128,13 @@ export function NextSteps({data,benchmark,initial}:{data:NextData;initial?:{pick
  const onAsset=(a:WhatIfAsset)=>{if(a.kind==='account'){const acct=a.id.replace(/^account-/,'');if(accounts.some(x=>x.id===acct))setChosen([acct]);}};
  const card=whatif?<WhatIf data={whatif} mixes={list} dest={pick} onDest={v=>{setPick(v);setConfirmed(false);}} mode={mode} onMode={setMode} onAsset={onAsset}/>:null;
  if(!n&&!whatif)return null;
- if(!n)return <CardStack className="next-steps"><PageHeader title="What if…"/>{card}
+ if(!n)return <CardStack className="next-steps"><PageHeader title="What if"/>{card}
   <Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure></CardStack>;
  const mix=list.find(m=>m.key===pick);
  const standins=mix?.compare?.standins??[];
  const confirm=()=>{remembered={pick,chosen};setConfirmed(true);};
  return <CardStack className="next-steps">
- <PageHeader title="What if…"/>
+ <PageHeader title="What if"/>
  {card}
  {n.error?<><StatusMessage kind="error">{n.error}</StatusMessage>{whatif&&<Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure>}</>:<>
  {(mode==='back'||!whatif)&&<>
