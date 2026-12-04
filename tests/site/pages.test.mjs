@@ -308,8 +308,8 @@ test("every 'Have a code?' box obeys show_code_box (issue 339)", async () => {
   assert.match(chrome, /cfg\.show_code_box \? promos : \[\]/);
 });
 
-// Header CTA is "Get Plus" and opens the Plus card on Pricing, on every page; the footer keeps "Sign up".
-test("header CTA: Get Plus -> pricing/#plus on every page", async () => {
+// Header CTA is site.json cta_label ("Get UFO") and opens the Plus card on Pricing, on every page; the footer keeps "Sign up".
+test("header CTA: Get UFO -> pricing/#plus on every page", async () => {
   const { readdir } = await import("node:fs/promises");
   const pages = [];
   const walk = async (dir) => { for (const e of await readdir(new URL(dir, site), { withFileTypes: true })) {
@@ -321,7 +321,7 @@ test("header CTA: Get Plus -> pricing/#plus on every page", async () => {
     const m = html.match(/<a class="nav-cta"[^>]*>[^<]*<\/a>/);
     if (!m) continue;
     const up = "../".repeat(rel.split("/").filter(Boolean).length);
-    assert.equal(m[0], `<a class="nav-cta" href="${up}pricing/#plus">Get Plus</a>`, rel || "home");
+    assert.equal(m[0], `<a class="nav-cta" href="${up}pricing/#plus">Get UFO</a>`, rel || "home");
     n++;
   }
   assert.ok(n >= 9, `checked ${n} pages`);

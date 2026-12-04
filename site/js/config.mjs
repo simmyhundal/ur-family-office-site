@@ -2,7 +2,7 @@
 export const DEFAULTS = Object.freeze({
   name: "Ur Family Office", wordmark: "UFO", tagline: "A higher view of your money", logo: "img/logo.svg",
   legal_name: "Mycorrhiza Partners LLC DBA Ur Family Office",
-  contact_email: "", signup_endpoint: "", checkout_urls: {},
+  cta_label: "Get UFO", contact_email: "", signup_endpoint: "", checkout_urls: {},
   base_url: "https://simmyhundal.github.io/ur-family-office-site/",
   founder: { name: "", photo: "", linkedin: "" },
 });
@@ -41,6 +41,7 @@ export function mergeConfig(raw) {
     tagline: str(r.tagline, DEFAULTS.tagline),
     logo: sitePath(r.logo, DEFAULTS.logo),
     legal_name: str(r.legal_name, DEFAULTS.legal_name),
+    cta_label: str(r.cta_label, DEFAULTS.cta_label),
     contact_email: email(r.contact_email),
     signup_endpoint: httpsUrl(r.signup_endpoint),
     checkout_urls: checkout,
@@ -97,7 +98,7 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 // Header and footer markup. `root` is the site root as a URL prefix ("../" etc.); `current` is a nav key.
 // Header and footer show the logo and the name, with the wordmark's letters picked out in the accent colour
 // ("Ur Family Office" with U, F and O marked). On narrow phones the header shows the logo and the wordmark only (CSS).
-export const NAV = [["try", "Try"], ["pricing", "Pricing"], ["about", "About"]];
+export const NAV = [["pricing", "Pricing"], ["about", "About"]];
 // The name with each word's first letter marked when those letters spell the wordmark; else the plain name.
 export function nameHtml(cfg) {
   const words = cfg.name.split(/\s+/);
@@ -111,7 +112,7 @@ export function headerHtml(cfg, root, current, names = {}) {
   return `<div class="wrap head-row">
   <a class="brand" href="${root}" aria-label="${esc(cfg.name)}, home">${mark(cfg, root, 36)}<span class="brand-word" aria-hidden="true"><span class="brand-full">${nameHtml(cfg)}</span><span class="brand-short">${esc(cfg.wordmark)}</span></span></a>
   <nav class="main-nav" aria-label="Main">${links}</nav>
-  <a class="nav-cta" href="${root}pricing/#plus">${names.plus ? `Get <span data-plan-name="plus">${esc(names.plus)}</span>` : "Get started"}</a>
+  <a class="nav-cta" href="${root}pricing/#plus">${esc(cfg.cta_label)}</a>
 </div>`;
 }
 // `current` is the page's nav key; the price and cash-rate note shows only on the Try page, where the numbers are.

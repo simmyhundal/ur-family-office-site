@@ -26,7 +26,7 @@ test("config: loader falls back to defaults on failure and reads on success", as
 test("header and footer render the name and links", () => {
   const cfg = mergeConfig({ name: "Renamed", contact_email: "a@example.com" });
   const h = headerHtml(cfg, "../", "pricing", NAMES);
-  assert.match(h, /href="..\/pricing\/" aria-current="page"/); assert.match(h, /Get <span data-plan-name="plus">Plus<\/span>/);
+  assert.match(h, /href="..\/pricing\/" aria-current="page"/); assert.match(h, />Get UFO<\/a>/);
   assert.match(h, /<img class="brand-mark" src="..\/img\/logo.svg"/);
   assert.match(h, /aria-label="Renamed, home"/); assert.match(h, /<span class="brand-full">Renamed<\/span>/);
   const f = footerHtml(cfg, "../");
@@ -309,4 +309,14 @@ test("the Family accent is one CSS variable, never a literal colour in Family ru
   const css = await readFile(new URL("../../site/style.css", import.meta.url), "utf8");
   assert.match(css, /:root \{ --family-accent: #a31fd1;/);
   for (const rule of css.match(/[^}]*(?:plan-family|\.alpha|\.inquire|#family|\.fam-)[^{]*\{[^}]*\}/g)) assert.doesNotMatch(rule.replace(/^[\s\S]*?\{/, ""), /#[0-9a-f]{3,6}\b/i, rule);
+});
+
+// Issue 517: one setting names the main call-to-action.
+test("cta_label: header and Plus checkout button read it; sign-up state unchanged", () => {
+  const cfg = mergeConfig({ cta_label: "Join now" });
+  assert.match(headerHtml(cfg, "", "home"), /class="nav-cta" href="pricing\/#plus">Join now</);
+  assert.equal(mergeConfig({}).cta_label, "Get UFO");
+  const plus = { id: "plus", name: "Plus", status: "selling" }, on = { plus: "https://buy.stripe.example/x" };
+  assert.equal(planAction(plus, on, "", cfg.cta_label).label, "Join now");
+  assert.equal(planAction(plus, {}, "", cfg.cta_label).label, "Get notified");
 });

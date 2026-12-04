@@ -5,6 +5,7 @@
   "legal_name": "Mycorrhiza Partners LLC DBA Ur Family Office",
   "logo": "img/logo.svg",
   "base_url": "https://simmyhundal.github.io/ur-family-office-site/",
+  "cta_label": "Get UFO",
   "contact_email": "",
   "signup_endpoint": "https://formspree.io/f/mvkakrvd",
   "show_code_box": false,

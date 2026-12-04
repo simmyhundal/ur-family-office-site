@@ -11,12 +11,12 @@ export function inquireHref(plan) {
   return `mailto:${q.email}?subject=${encodeURIComponent(q.subject || "")}&body=${encodeURIComponent(q.body || "")}`;
 }
 
-export function planAction(plan, checkoutUrls = {}, root = "") {
+export function planAction(plan, checkoutUrls = {}, root = "", ctaLabel = "") {
   if (plan.id === "free") return { mode: "try", href: root + "try/?sample=1", label: "Try it free", external: false };
   const mail = plan.status === "alpha" ? inquireHref(plan) : "";
   if (mail) return { mode: "inquire", href: mail, label: "Inquire", external: false };
   const link = checkoutLink(plan, checkoutUrls);
-  if (link) return { mode: "checkout", href: link, label: "Get " + plan.name, external: true };
+  if (link) return { mode: "checkout", href: link, label: (plan.id === "plus" && ctaLabel) || "Get " + plan.name, external: true };
   return { mode: "signup", href: root + "signup/?plan=" + encodeURIComponent(plan.id), label: plan.status === "available" ? "Get started" : "Get notified", external: false };
 }
 
@@ -29,11 +29,11 @@ export function priceLabel(plan) {
 }
 
 // Static Plus buttons (Home, Try) ship as "Get notified" links to the sign-up form, so they work without scripts and
-// while no checkout link is set. Once one is set, they become "Get Plus" links to the payment page.
+// while no checkout link is set. Once one is set, they become site.json `cta_label` links to the payment page.
 // Notes that only make sense once buying is open (data-purchase-note) show only with a checkout link.
 // "Have a code?" boxes (data-promo) ship hidden and empty; they show, with the code form, only with a checkout link.
-export function upgradePlanLinks(links, plan, checkoutUrls = {}, root = "", notes = [], promos = []) {
-  const a = planAction(plan, checkoutUrls, root);
+export function upgradePlanLinks(links, plan, checkoutUrls = {}, root = "", notes = [], promos = [], ctaLabel = "") {
+  const a = planAction(plan, checkoutUrls, root, ctaLabel);
   for (const el of links) {
     el.setAttribute("href", a.href);
     const label = el.querySelector("[data-cta-label]") || el;
