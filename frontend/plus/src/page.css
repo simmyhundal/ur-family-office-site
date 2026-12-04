@@ -103,6 +103,11 @@
  & .plus-ui .ui-disclosure>summary{min-height:40px;padding:8px 0}
  & .plus-ui .ui-disclosure.ui-card>summary{padding:12px var(--ui-pad)}
 }}
+@media (max-width:440px){:root:root{
+ & .plus-ui .ui-whatif .ui-table{font-size:13px}
+ & .plus-ui .ui-whatif .ui-table th,& .plus-ui .ui-whatif .ui-table td{padding:8px 4px}
+ & .plus-ui .ui-whatif .ui-table th:first-child{min-width:72px}
+}}
 @media (min-width:1100px){:root:root{
  & .plus-ui .overview{grid-template-columns:minmax(0,2fr) minmax(300px,1fr);align-items:start}
  & .plus-ui .overview>.overview-hero{grid-column:1;grid-row:span 2}

@@ -24,8 +24,8 @@ export function saleTax(value:number,basis:number,depreciation:number,tax:Tax){
 export type Growth=number|number[];
 export type Refi={year:number;add:number};
 const gAt=(g:Growth,t:number)=>Array.isArray(g)?g[t]:g;
-function property(value:number,bal:number,rate:number,payment:number,yld:number,g:Growth,basis:number,depr:number,horizon:number,tax:Tax,refi?:Refi,unsold?:number[]){
- let pot=0,v=value;const out=[v-bal-saleTax(v,basis,depr,tax)+pot];unsold?.push(v-bal);
+function property(value:number,bal:number,rate:number,payment:number,yld:number,g:Growth,basis:number,depr:number,horizon:number,tax:Tax,refi?:Refi,unsold?:number[],parts?:Partial<Breakdown>){
+ const first=bal;let pot=0,v=value;const out=[v-bal-saleTax(v,basis,depr,tax)+pot];unsold?.push(v-bal);
  for(let t=0;t<horizon;t++){
   if(refi&&refi.add&&t===refi.year&&bal>0&&payment>0){
    let r=rate/12;
@@ -36,20 +36,24 @@ function property(value:number,bal:number,rate:number,payment:number,yld:number,
   for(let m=0;m<12;m++){if(bal<=0)break;const due=Math.min(payment/12,bal*(1+rate/12));bal=bal*(1+rate/12)-due;pot-=due;}
   bal=Math.max(bal,0);v*=1+gAt(g,t);out.push(v-bal-saleTax(v,basis,depr,tax)+pot);unsold?.push(v-bal+pot);
  }
+ if(parts)Object.assign(parts,{start:value-first,growth:v-value,paydown:first-bal,rent:pot,tax:saleTax(v,basis,depr,tax),end:out.at(-1)!});
  return out;
 }
 /** What selling today leaves: value less the loan and the tax. */
 export const proceeds=(a:Inputs['asset'],tax:Tax)=>a.value-a.loan-saleTax(a.value,a.basis,a.depreciation,tax);
 /** After-tax value at each year end 0..horizon for one option; g is its asset's growth, one rate or one a year.
  * 'keep' the asset, 'res' sell and buy residential real estate, 'market' sell and buy a market portfolio. */
-export function project(inp:Inputs,option:Option,g:Growth):number[]{
+export function project(inp:Inputs,option:Option,g:Growth,parts?:Partial<Breakdown>):number[]{
  const a=inp.asset,tax=inp.tax,h=Math.round(inp.horizon),refi=inp.refi;
- if(option==='keep')return property(a.value,a.loan,a.rate,a.payment,a.value?a.income/a.value:0,g,a.basis,a.depreciation,h,tax,refi);
+ if(option==='keep')return property(a.value,a.loan,a.rate,a.payment,a.value?a.income/a.value:0,g,a.basis,a.depreciation,h,tax,refi,undefined,parts);
  const cash=proceeds(a,tax);
- if(option==='market'){const rate=tax.federal+tax.niit+tax.state,out=[cash];let v=cash;for(let t=0;t<h;t++){v*=1+gAt(g,t);out.push(v-Math.max(v-cash,0)*rate);}return out;}
+ if(option==='market'){const rate=tax.federal+tax.niit+tax.state,out=[cash];let v=cash;for(let t=0;t<h;t++){v*=1+gAt(g,t);out.push(v-Math.max(v-cash,0)*rate);}if(parts)Object.assign(parts,{start:cash,growth:v-cash,paydown:0,rent:0,tax:v-out.at(-1)!,end:out.at(-1)!});return out;}
  const r=inp.res,loan=Math.max(r.loan,0),price=cash+loan;
- return property(price,loan,r.rate,loanPayment(loan,r.rate,r.term),r.yield,g,price,0,h,tax,refi);
+ return property(price,loan,r.rate,loanPayment(loan,r.rate,r.term),r.yield,g,price,0,h,tax,refi,undefined,parts);
 }
+export type Breakdown={start:number;growth:number;paydown:number;rent:number;tax:number;end:number};
+/** Why an option ends where it does (issue 492): start + growth + paydown + rent - tax = end. Mirrors src/ufo/whatif_forward.py breakdown. */
+export function breakdown(inp:Inputs,option:Option,g:Growth):Breakdown{const parts={} as Breakdown;project(inp,option,g,parts);return parts;}
 /** The keep line as drawn (issue 493): value less the loan, plus rent kept (net of loan payments), while held, before tax; at the
  * horizon the cash left after selling. Display only; the tables use `project`. Mirrors src/ufo/whatif_forward.py held. */
 export function held(inp:Inputs,g:Growth):number[]{

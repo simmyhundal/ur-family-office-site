@@ -6,7 +6,7 @@ import {useState} from 'react';
 import {Card,SelectField,SegmentedControl,NumberField,Disclosure,DataTable,StatusMessage,SourceLine,Takeaway,CheckRow,type Role,type Option as SelectOption} from './ui/components';
 import {BandChart} from './ui/charts';
 import {money} from './ui/format';
-import {ranges,stress,proceeds,held,REFI_TEST,type Option,type WhatIfData,type WhatIfAsset,type Range,type Tax,type Inputs} from './whatif-model';
+import {ranges,stress,proceeds,held,breakdown,REFI_TEST,type Option,type WhatIfData,type WhatIfAsset,type Range,type Tax,type Inputs} from './whatif-model';
 import type {Mix} from './next-model';
 
 export const RES='res';
@@ -94,6 +94,12 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
  const line=cash<=0?'Selling today would not cover the loan and tax.':overlaps(at('dest'),at('keep'))?'Middle case, after tax. Ranges overlap: no clear winner.':'Middle case, after tax. Ranges do not overlap.';
  // The kept asset is drawn at its value less the loan, plus rent kept, until it is sold at the end; sell choices start at the cash left today.
  const drawn={...paths,keep:{lo:held(inp,growth.keep.lo),mid:held(inp,growth.keep.mid),hi:held(inp,growth.keep.hi)}};
+const why=keys.map(k=>{const b=breakdown(inp,option[k],growth[k].mid),r={start:Math.round(b.start),growth:Math.round(b.growth),rent:Math.round(b.rent),paydown:Math.round(b.paydown),end:Math.round(b.end)};
+  // Tax takes the rounding, so each column adds up to the middle figure as shown.
+  return {k,property:option[k]!=='market',...r,tax:r.start+r.growth+r.rent+r.paydown-r.end};});
+ const WHY=[['Start today','start'],['Price growth','growth'],['Rent less loan payments','rent'],['Loan paid down','paydown'],['Tax on sale','tax']] as const;
+ const short3=(k:Key)=>k==='keep'?'Keep':k==='dest'?(dest===RES?'Residential':destWords(dest,mix)):'S&P 500';
+ const signed=(v:number)=>v>0?'+'+money(v):v<0?'−'+money(-v):money(0);
  const pctField=(text:string,v:number,set:(v:number)=>void,step=.1)=><NumberField label={text} value={v*100} unit="%" step={step} onChange={x=>set(x/100)}/>;
  const loans:Record<Key,boolean>={keep:asset.loan>0,dest:option.dest==='res'&&res.loan>0,spy:false};
  const cell=(k:Key,v:number|null,has=true)=>v==null||!has?<td key={k}>—</td>:<td key={k}>{money(v)}<span className="ui-caption ui-whatif-delta"> {v>=tests[k].mid?'+':'−'}{short(v-tests[k].mid)}</span></td>;
@@ -105,7 +111,10 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
  <p className="ui-caption">All endings are cash in the bank after tax.</p>
  <DataTable label={`After-tax value in ${endYear}`}><thead><tr><th>In {endYear}, after tax</th><th>Low</th><th>Middle</th><th>High</th></tr></thead>
   <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td>{money(paths[k].lo[horizon])}</td><td><b>{money(paths[k].mid[horizon])}</b></td><td>{money(paths[k].hi[horizon])}</td></tr>)}</tbody></DataTable>
- <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{k==='keep'?'Keep':k==='dest'?(dest===RES?'Residential':destWords(dest,mix)):'S&P 500'}</th>)}</tr></thead>
+ <DataTable label={`How each middle case adds up by ${endYear}`}><thead><tr><th>Middle case, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{short3(k)}</th>)}</tr></thead>
+  <tbody>{WHY.map(([text,f])=><tr key={f}><th>{text}</th>{why.map(w=><td key={w.k}>{!w.property&&(f==='rent'||f==='paydown')?'—':f==='start'?money(w.start):signed(f==='tax'?-w.tax:w[f])}</td>)}</tr>)}
+  <tr><th>Cash after sale</th>{why.map(w=><td key={w.k}><b>{money(w.end)}</b></td>)}</tr></tbody></DataTable>
+ <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{short3(k)}</th>)}</tr></thead>
   <tbody><tr><th>Middle case</th>{keys.map(k=><td key={k}><b>{money(tests[k].mid)}</b></td>)}</tr>
   <tr><th>Worst 10 years repeated</th>{keys.map(k=>cell(k,tests[k].worst))}</tr>
   <tr><th>2008-style crash in year one</th>{keys.map(k=>cell(k,tests[k].crash))}</tr>
@@ -140,7 +149,7 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
 /** Fine-print lines for the what-if (the page's one Fine print). */
 export const WHATIF_FINE_PRINT=['WHAT IF ANALYSIS is hypothetical: past growth rates replayed forward, not a forecast.',
  'Sell choices are valued as if sold that year, after federal, investment income and state tax on the gain. Looking ahead draws the kept asset at its value less the loan, plus rent kept (after loan payments), until a sale at the end pays that tax; looking back values it after tax. Selling today repays the loan first.',
- 'Net rent less loan payments is added up without interest; a shortfall is money you add. Portfolios include dividends; property growth is price only, so rent counts once.',
+ 'Net rent less loan payments (principal included) is added up without interest; a shortfall is money you add. Loan paid down adds the principal back. Start today is value less loan; after a sale, also less tax. Portfolios include dividends; property growth is price only, so rent counts once.',
  'Stress tests: each choice’s worst 10-year stretch in its history, repeated; its worst 12 months of 2008–09 as year one, then the middle case; any loan refinanced 2 points higher in year 5, paid off over the months it had left.',
  'Not modelled: selling and buying costs, income tax on rent, depreciation after today, a 1031 exchange (which can defer the tax when one investment property is swapped for another), inflation.',
  'Commercial property history starts in 2005, so its range covers about one cycle. A business uses small US companies as a stand-in; an account uses its own return with the S&P 500’s spread. Retirement accounts are left out: withdrawals are taxed as income.',
