@@ -24,8 +24,8 @@ export function saleTax(value:number,basis:number,depreciation:number,tax:Tax){
 export type Growth=number|number[];
 export type Refi={year:number;add:number};
 const gAt=(g:Growth,t:number)=>Array.isArray(g)?g[t]:g;
-function property(value:number,bal:number,rate:number,payment:number,yld:number,g:Growth,basis:number,depr:number,horizon:number,tax:Tax,refi?:Refi){
- let pot=0,v=value;const out=[v-bal-saleTax(v,basis,depr,tax)+pot];
+function property(value:number,bal:number,rate:number,payment:number,yld:number,g:Growth,basis:number,depr:number,horizon:number,tax:Tax,refi?:Refi,unsold?:number[]){
+ let pot=0,v=value;const out=[v-bal-saleTax(v,basis,depr,tax)+pot];unsold?.push(v-bal);
  for(let t=0;t<horizon;t++){
   if(refi&&refi.add&&t===refi.year&&bal>0&&payment>0){
    let r=rate/12;
@@ -34,7 +34,7 @@ function property(value:number,bal:number,rate:number,payment:number,yld:number,
   }
   pot+=yld*v;
   for(let m=0;m<12;m++){if(bal<=0)break;const due=Math.min(payment/12,bal*(1+rate/12));bal=bal*(1+rate/12)-due;pot-=due;}
-  bal=Math.max(bal,0);v*=1+gAt(g,t);out.push(v-bal-saleTax(v,basis,depr,tax)+pot);
+  bal=Math.max(bal,0);v*=1+gAt(g,t);out.push(v-bal-saleTax(v,basis,depr,tax)+pot);unsold?.push(v-bal+pot);
  }
  return out;
 }
@@ -49,6 +49,13 @@ export function project(inp:Inputs,option:Option,g:Growth):number[]{
  if(option==='market'){const rate=tax.federal+tax.niit+tax.state,out=[cash];let v=cash;for(let t=0;t<h;t++){v*=1+gAt(g,t);out.push(v-Math.max(v-cash,0)*rate);}return out;}
  const r=inp.res,loan=Math.max(r.loan,0),price=cash+loan;
  return property(price,loan,r.rate,loanPayment(loan,r.rate,r.term),r.yield,g,price,0,h,tax,refi);
+}
+/** The keep line as drawn (issue 493): value less the loan, plus rent kept (net of loan payments), while held, before tax; at the
+ * horizon the cash left after selling. Display only; the tables use `project`. Mirrors src/ufo/whatif_forward.py held. */
+export function held(inp:Inputs,g:Growth):number[]{
+ const a=inp.asset,h=Math.round(inp.horizon),unsold:number[]=[];
+ const sold=property(a.value,a.loan,a.rate,a.payment,a.value?a.income/a.value:0,g,a.basis,a.depreciation,h,inp.tax,inp.refi,unsold);
+ return [...unsold.slice(0,h),sold.at(-1)!];
 }
 export type Paths={lo:number[];mid:number[];hi:number[]};
 /** One path per growth case, for each option given (keys name the option: keep, res or market). */

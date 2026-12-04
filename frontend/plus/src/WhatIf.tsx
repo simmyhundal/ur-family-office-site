@@ -6,7 +6,7 @@ import {useState} from 'react';
 import {Card,SelectField,SegmentedControl,NumberField,Disclosure,DataTable,StatusMessage,SourceLine,Takeaway,CheckRow,type Role,type Option as SelectOption} from './ui/components';
 import {BandChart} from './ui/charts';
 import {money} from './ui/format';
-import {ranges,stress,proceeds,REFI_TEST,type Option,type WhatIfData,type WhatIfAsset,type Range,type Tax,type Inputs} from './whatif-model';
+import {ranges,stress,proceeds,held,REFI_TEST,type Option,type WhatIfData,type WhatIfAsset,type Range,type Tax,type Inputs} from './whatif-model';
 import type {Mix} from './next-model';
 
 export const RES='res';
@@ -92,6 +92,8 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
  const years=Array.from({length:horizon+1},(_,i)=>years0+i),endYear=Math.floor(years0+horizon);
  const at=(k:Key)=>({lo:paths[k].lo[horizon],hi:paths[k].hi[horizon]}),gap=paths.dest.mid[horizon]-paths.keep.mid[horizon];
  const line=cash<=0?'Selling today would not cover the loan and tax.':overlaps(at('dest'),at('keep'))?'Middle case, after tax. Ranges overlap: no clear winner.':'Middle case, after tax. Ranges do not overlap.';
+ // The kept asset is drawn at its value less the loan, plus rent kept, until it is sold at the end; sell choices start at the cash left today.
+ const drawn={...paths,keep:{lo:held(inp,growth.keep.lo),mid:held(inp,growth.keep.mid),hi:held(inp,growth.keep.hi)}};
  const pctField=(text:string,v:number,set:(v:number)=>void,step=.1)=><NumberField label={text} value={v*100} unit="%" step={step} onChange={x=>set(x/100)}/>;
  const loans:Record<Key,boolean>={keep:asset.loan>0,dest:option.dest==='res'&&res.loan>0,spy:false};
  const cell=(k:Key,v:number|null,has=true)=>v==null||!has?<td key={k}>—</td>:<td key={k}>{money(v)}<span className="ui-caption ui-whatif-delta"> {v>=tests[k].mid?'+':'−'}{short(v-tests[k].mid)}</span></td>;
@@ -99,7 +101,8 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
  <Takeaway tone={gap>=0?'up':'down'}>{headline(dest,asset,gap,`by ${endYear}`,mix)}</Takeaway>
  <p className="ui-caption">{line}</p>
  {controls}
- <BandChart years={years} highlight="dest" label={`After-tax value of each choice from ${Math.floor(years0)} to ${endYear}, middle line and range`} bands={keys.map(k=>({key:k,label:label[k],role:ROLE[k],...paths[k]}))}/>
+ <BandChart years={years} highlight="dest" label={`Each choice from ${Math.floor(years0)} to ${endYear}, middle line and range: kept asset net of its loan plus rent until sold, sell choices after tax`} marker={{year:years.at(-1)!,value:paths.keep.mid[horizon],label:'Keep: sold, after tax',role:ROLE.keep}} bands={keys.map(k=>({key:k,label:label[k],role:ROLE[k],...drawn[k]}))}/>
+ <p className="ui-caption">All endings are cash in the bank after tax.</p>
  <DataTable label={`After-tax value in ${endYear}`}><thead><tr><th>In {endYear}, after tax</th><th>Low</th><th>Middle</th><th>High</th></tr></thead>
   <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td>{money(paths[k].lo[horizon])}</td><td><b>{money(paths[k].mid[horizon])}</b></td><td>{money(paths[k].hi[horizon])}</td></tr>)}</tbody></DataTable>
  <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{k==='keep'?'Keep':k==='dest'?(dest===RES?'Residential':destWords(dest,mix)):'S&P 500'}</th>)}</tr></thead>
@@ -136,7 +139,7 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
 }
 /** Fine-print lines for the what-if (the page's one Fine print). */
 export const WHATIF_FINE_PRINT=['WHAT IF ANALYSIS is hypothetical: past growth rates replayed forward, not a forecast.',
- 'Every choice is valued as if sold that year, after federal, investment income and state tax on the gain; keeping pays that tax at the end too. Selling today repays the loan first.',
+ 'Sell choices are valued as if sold that year, after federal, investment income and state tax on the gain. Looking ahead draws the kept asset at its value less the loan, plus rent kept (after loan payments), until a sale at the end pays that tax; looking back values it after tax. Selling today repays the loan first.',
  'Net rent less loan payments is added up without interest; a shortfall is money you add. Portfolios include dividends; property growth is price only, so rent counts once.',
  'Stress tests: each choice’s worst 10-year stretch in its history, repeated; its worst 12 months of 2008–09 as year one, then the middle case; any loan refinanced 2 points higher in year 5, paid off over the months it had left.',
  'Not modelled: selling and buying costs, income tax on rent, depreciation after today, a 1031 exchange (which can defer the tax when one investment property is swapped for another), inflation.',
