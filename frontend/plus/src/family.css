@@ -31,9 +31,6 @@
 .sk .sk-amt{font-size:12.5px;fill:var(--ink-2)}
 .sk path.band{opacity:.28}
 .sk rect.per{fill:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chips label{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px;border:1px solid var(--line-2);font-size:14px;font-weight:600;cursor:pointer;background:var(--surface)}
-.chips input{width:18px;height:18px;accent-color:var(--accent)}
 /* Bar rows */
 .br{margin-top:18px}
 .br-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}

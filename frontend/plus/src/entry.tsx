@@ -20,7 +20,7 @@ declare global {interface Window {
 function Pilot(){
   const [state,setState]=useState(()=>window.UFOBridge.snapshot());
   // Whose money to show (issues 332, 462): one selection for Overview and Details; default the whole family.
-  const [sel,setSel]=useState<Selection>(()=>({on:Object.fromEntries(((state.data as unknown as {family?:FamilyData}).family?.people??[]).map(p=>[p.id,true])),cash:true,cry:true}));
+  const [sel,setSel]=useState<Selection>(()=>({on:Object.fromEntries(((state.data as unknown as {family?:FamilyData}).family?.people??[]).map(p=>[p.id,true]))}));
   if(state.data.schema_version!==1)throw new Error('Unsupported Overview data version.');
   useEffect(()=>{
     const update=()=>setState(window.UFOBridge.snapshot());
