@@ -124,7 +124,7 @@ test("Home leads with Plus; the second card sells Family (owner, 2026-11-27; iss
   // Issue 464: the second card sells Family (no price yet) and opens the demo's Family tab; the free check left Home.
   const fam = home.match(/<section class="section plus-band" id="family"[\s\S]*?<\/section>/)[0];
   assert.match(fam, /<h2 id="fam-h">Your whole family, <span class="grad-text">graded together\.<\/span><\/h2>/);
-  assert.match(fam, /PUBLIC ALPHA/); assert.doesNotMatch(fam, /\$\d/, "Family has no price yet");
+  assert.match(fam, /PUBLIC ALPHA/); assert.doesNotMatch(fam, /\$\d/, "Home shows no Family price");
   for (const f of ["Homes and rentals", "Business stakes", "Every household's accounts", "How they fit together"]) assert.ok(fam.includes(f), f);
   assert.match(fam, /href="plus-demo\/"/);
   assert.ok(!home.includes('id="pv"'), "no free-check preview on Home");

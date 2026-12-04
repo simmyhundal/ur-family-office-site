@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing · Ur Family Office</title>
-<meta name="description" content="Free in your browser. Plus, $67 a year: every account side by side on your Mac, nothing uploaded." data-tpl-content="{free} in your browser. {plus}, $67 a year: every account side by side on your Mac, nothing uploaded.">
+<meta name="description" content="Free in your browser. Plus: every account side by side on your Mac, nothing uploaded." data-tpl-content="{free} in your browser. {plus}: every account side by side on your Mac, nothing uploaded.">
 <meta name="theme-color" content="#f7f7fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0b1c" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ur Family Office">
 <meta property="og:title" content="Pricing · Ur Family Office">
-<meta property="og:description" content="Free in your browser. Plus, $67 a year: every account side by side on your Mac, nothing uploaded." data-tpl-content="{free} in your browser. {plus}, $67 a year: every account side by side on your Mac, nothing uploaded.">
+<meta property="og:description" content="Free in your browser. Plus: every account side by side on your Mac, nothing uploaded." data-tpl-content="{free} in your browser. {plus}: every account side by side on your Mac, nothing uploaded.">
 <meta property="og:url" content="https://simmyhundal.github.io/ur-family-office-site/pricing/">
 <meta property="og:image" content="https://simmyhundal.github.io/ur-family-office-site/img/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Ur Family Office: a higher view of your money">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pricing · Ur Family Office">
-<meta name="twitter:description" content="Free in your browser. Plus, $67 a year: every account side by side on your Mac, nothing uploaded." data-tpl-content="{free} in your browser. {plus}, $67 a year: every account side by side on your Mac, nothing uploaded.">
+<meta name="twitter:description" content="Free in your browser. Plus: every account side by side on your Mac, nothing uploaded." data-tpl-content="{free} in your browser. {plus}: every account side by side on your Mac, nothing uploaded.">
 <meta name="twitter:image" content="https://simmyhundal.github.io/ur-family-office-site/img/og-card.png">
 <!-- /link preview -->
 <link rel="stylesheet" href="../style.css">
@@ -38,8 +38,9 @@
 <main id="main">
 <div class="page-top mesh">
   <div class="wrap">
-    <div class="page-head center"><span class="eyebrow">Pricing</span><h1>Every account graded, $67 a year</h1></div>
+    <div class="page-head center"><span class="eyebrow">Pricing</span><h1>Every account graded</h1></div>
     <div class="plans" id="plans" aria-live="polite"><p class="muted">Loading plans…</p></div>
+    <table class="plan-table" id="plan-table" hidden></table>
     <p class="tax-note muted small center" id="tax-note" hidden>Prices include tax.</p>
   </div>
 </div>
@@ -68,26 +69,40 @@
 import { cfg } from "../js/chrome.mjs";
 import { loadJson, esc } from "../js/config.mjs";
 import { planAction, priceLabel, mountPromo, clearanceHtml } from "../js/plans.mjs";
-const box = document.getElementById("plans");
+const box = document.getElementById("plans"), table = document.getElementById("plan-table");
 try {
-  const { plans } = await loadJson(new URL("../data/plans.json", import.meta.url).href);
+  const { plans, compare = [] } = await loadJson(new URL("../data/plans.json", import.meta.url).href);
   const STATUS = { available: ["Available now", ""], selling: ["Available now", " on"], planned: ["Planned", ""], later: ["Coming later", ""], alpha: ["Public alpha", " alpha"] };
   const bigPrice = (p) => {
     if (p.status === "later") return '<p class="price word">Later</p>';
     const m = /^(\$[\d.,]+)(\/.+)?$/.exec(p.price);
     return m ? `<p class="price">${esc(m[1])}${m[2] ? `<small>${esc(m[2])}</small>` : ""}</p>` : `<p class="price word">${esc(p.price)}</p>`;
   };
-  box.innerHTML = plans.map((p) => {
+  const button = (p, featured) => {
     const a = planAction(p, cfg.checkout_urls, "../");
     const ext = a.external ? ' rel="noopener noreferrer"' : "";
+    return { a, html: `<a class="btn${featured ? "" : " ghost"}${a.mode === "inquire" ? " inquire" : ""}" href="${esc(a.href)}"${ext}>${esc(a.label)}</a>` };
+  };
+  box.innerHTML = plans.map((p) => {
     const [st, on] = STATUS[p.status] || [p.status, ""];
-    const featured = !!p.featured;  // Plus (owner, 2026-12-02): the highlighted plan; Free stays plain
+    const featured = !!p.featured;  // Family (owner, 2026-12-03, issue 508): the highlighted plan
+    const { a, html } = button(p, featured);
     return `<article id="${esc(p.id)}" class="plan reveal in${featured ? " featured" : ""} plan-${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(priceLabel(p))}">${featured ? '<span class="plan-badge">Start here</span>' : ""}
       <div class="plan-tags"><span class="plan-status${on}">${esc(st)}</span>${clearanceHtml(p)}</div><h2>${esc(p.name)}</h2>
       ${bigPrice(p)}<p class="blurb">${esc(p.blurb)}${/^[a-z-]+\/(#[a-z-]+)?$/.test(p.teaser || "") ? ` <a class="teaser" href="../${p.teaser}">See the ${esc(p.name)} demo →</a>` : ""}</p>
       <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
-      <div class="plan-foot"><a class="btn${featured ? "" : " ghost"}${a.mode === "inquire" ? " inquire" : ""}" href="${esc(a.href)}"${ext}>${esc(a.label)}</a>${a.mode === "checkout" && cfg.show_code_box ? `<div class="promo" data-checkout="${esc(a.href)}" hidden></div>` : ""}${p.wink ? `<p class="wink">${esc(p.wink)}</p>` : ""}</div></article>`;
+      <div class="plan-foot">${html}${a.mode === "checkout" && cfg.show_code_box ? `<div class="promo" data-checkout="${esc(a.href)}" hidden></div>` : ""}${p.wink ? `<p class="wink">${esc(p.wink)}</p>` : ""}</div></article>`;
   }).join("");
+  // Phones: the same plans side by side in one table (issue 508); CSS shows either this or the cards.
+  const col = (p) => `plan-${esc(p.id)}${p.featured ? " featured" : ""}`;
+  const row = (head, cell) => `<tr><th scope="row">${head}</th>${plans.map((p) => `<td class="${col(p)}">${cell(p)}</td>`).join("")}</tr>`;
+  table.innerHTML = `<caption class="sr-only">Plans compared</caption>
+    <thead><tr><td></td>${plans.map((p) => `<th scope="col" class="${col(p)}">${esc(p.name)}${p.status === "alpha" ? '<small>Public alpha</small>' : ""}</th>`).join("")}</tr></thead>
+    <tbody>${row("Price", (p) => { const [amount, per] = p.price.split("/"); return `<b>${esc(amount)}</b>${per ? `<small>/${esc(per)}</small>` : ""}`; })}
+    ${row("For", (p) => esc(p.short || p.blurb))}
+    ${compare.map((c) => row(esc(c.label), (p) => c.plans.includes(p.id) ? '<span class="tick" role="img" aria-label="Yes">✓</span>' : '<span class="no" role="img" aria-label="No">–</span>')).join("")}</tbody>
+    <tfoot><tr><td></td>${plans.map((p) => `<td class="${col(p)}">${button(p, !!p.featured).html}</td>`).join("")}</tr></tfoot>`;
+  table.hidden = false;
   for (const el of box.querySelectorAll(".promo[data-checkout]")) mountPromo(el, el.dataset.checkout);
   document.getElementById("tax-note").hidden = !plans.some((p) => p.tax_included);
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

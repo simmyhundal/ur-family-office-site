@@ -291,12 +291,12 @@ test("sign-up page: honeypot field, length limits, no third-party scripts, no 'o
   assert.match(privacy, /Formspree/); assert.match(privacy, /No portfolio data ever leaves your browser/);
 });
 
-test("Family (public alpha) inquires by email; Plus stays the highlighted $67/year plan (owner, 2026-12-02)", async () => {
+test("Family (public alpha, $670/year) is highlighted and inquires by email (owner, issue 508)", async () => {
   const { readFile } = await import("node:fs/promises");
   const { plans } = JSON.parse(await readFile(new URL("../../site/data/plans.json", import.meta.url), "utf8"));
   const by = Object.fromEntries(plans.map((p) => [p.id, p]));
-  assert.equal(by.plus.price, "$67/year"); assert.equal(by.plus.featured, true); assert.ok(!by.free.featured && !by.family.featured);
-  assert.equal(by.family.status, "alpha"); assert.equal(by.family.price, "Inquire"); assert.equal(priceLabel(by.family), "Inquire");
+  assert.equal(by.plus.price, "$67/year"); assert.equal(by.family.featured, true); assert.ok(!by.free.featured && !by.plus.featured);
+  assert.equal(by.family.status, "alpha"); assert.equal(by.family.price, "$670/year"); assert.equal(priceLabel(by.family), "$670/year");
   const a = planAction(by.family, {}, "../");
   assert.equal(a.mode, "inquire"); assert.equal(a.label, "Inquire");
   assert.match(a.href, /^mailto:ufo@mypart\.llc\?subject=UFO%20Family%20inquiry&body=/);
