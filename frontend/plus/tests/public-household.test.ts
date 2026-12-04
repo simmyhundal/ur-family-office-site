@@ -52,6 +52,8 @@ test('public household runs all three shared tabs and changes benchmark, period 
   await until(()=>!next.hidden);
   // What if… opens looking ahead (issue 463); the history replay and its portfolio picker are under Looking back.
   assert.match(next.textContent!,/What if/);assert.ok(!next.querySelector('.ui-gate'),'looking ahead hides the replay');
+  // Looking ahead starts with results and Fine print hidden until "Show results" (issue 495).
+  assert.doesNotMatch(next.textContent!,/Fine print|Stress test/);assert.ok(next.querySelector('.ui-panel-go'));
   ([...next.querySelectorAll('button')].find(b=>b.textContent==='Looking back') as HTMLButtonElement).click();
   await until(()=>!!next.querySelector('.ui-gate'));
   assert.ok(next.querySelector('.ui-gate.blur'),'the replay starts locked until a choice is confirmed');

@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {AdoptionTracking} from './AdoptionTracking';
 import {WhatIf,WHATIF_FINE_PRINT} from './WhatIf';
 import type {WhatIfData,WhatIfAsset} from './whatif-model';
-import {ChoiceGate} from './ui/ChoiceGate';
+import {ChoiceGate,GhostOutput} from './ui/ChoiceGate';
 import {Card,CardHeader,CardStack,PageHeader,SplitLayout,SelectField,CheckRow,Disclosure,StatusMessage,DataTable,AllocationBreakdown,Metric,MetricPair,ComparisonSummary,DataCoverage} from './ui/components';
 import {TimeSeriesChart,RiskScatterChart,type ScatterPoint} from './ui/charts';
 import {money,percent,ratio,formatDate} from './ui/format';
@@ -124,24 +124,26 @@ export function NextSteps({data,benchmark,initial}:{data:NextData;initial?:{pick
  const whatif=(data as NextData&{whatif?:WhatIfData}).whatif;
  // WHAT IF ANALYSIS (issue 463): one destination dropdown for the page (`pick`: a portfolio, or residential real estate),
  // and one toggle. Looking back shows the history replay below; looking ahead shows the forward ranges and stress tests.
- const [mode,setMode]=useState<'back'|'ahead'>('ahead');
+ const [mode,setMode]=useState<'back'|'ahead'>('ahead'),[shown,setShown]=useState(false);
  const onAsset=(a:WhatIfAsset)=>{if(a.kind==='account'){const acct=a.id.replace(/^account-/,'');if(accounts.some(x=>x.id===acct))setChosen([acct]);}};
- const card=whatif?<WhatIf data={whatif} mixes={list} dest={pick} onDest={v=>{setPick(v);setConfirmed(false);}} mode={mode} onMode={setMode} onAsset={onAsset}/>:null;
+ const card=whatif?<WhatIf data={whatif} mixes={list} dest={pick} onDest={v=>{setPick(v);setConfirmed(false);}} mode={mode} onMode={setMode} onAsset={onAsset} shown={shown} onShow={()=>setShown(true)}/>:null;
+ // Looking ahead's Fine print is part of its outputs: hidden until "Show results" (issue 495).
+ const fine=!whatif||mode==='back'||shown;
  if(!n&&!whatif)return null;
  if(!n)return <CardStack className="next-steps"><PageHeader title="What if"/>{card}
-  <Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure></CardStack>;
+  {fine&&<Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure>}</CardStack>;
  const mix=list.find(m=>m.key===pick);
  const standins=mix?.compare?.standins??[];
  const confirm=()=>{remembered={pick,chosen};setConfirmed(true);};
  return <CardStack className="next-steps">
  <PageHeader title="What if"/>
  {card}
- {n.error?<><StatusMessage kind="error">{n.error}</StatusMessage>{whatif&&<Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure>}</>:<>
+ {n.error?<><StatusMessage kind="error">{n.error}</StatusMessage>{whatif&&fine&&<Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}</Disclosure>}</>:<>
  {(mode==='back'||!whatif)&&<>
  <ChoiceGate heading="Your choice" confirmed={confirmed&&!!mix} canConfirm={!!mix} confirmLabel="Show results" onConfirm={confirm} onChange={()=>setConfirmed(false)}
   summary={mix?`${title(mix)} · ${chosen.length} of ${accounts.length} accounts`:''}
   picker={<Choice list={list} mix={mix} onMix={setPick} n={n} chosen={chosen} onChosen={setChosen}/>}
-  placeholder={<div className="ui-gate-ghost"><i/><i/></div>}>
+  placeholder={<GhostOutput/>}>
  <SplitLayout side={<Details mix={mix} n={n} chosen={chosen}/>}>
   <Replay n={n} mix={mix} chosen={chosen} accounts={accounts}/>
   <RiskReturn n={n} mix={mix} chosen={chosen} accounts={accounts} benchmark={benchmark??data.benchmark}/>
@@ -153,11 +155,11 @@ export function NextSteps({data,benchmark,initial}:{data:NextData;initial?:{pick
   <p className="ui-caption">Separate from the proposed portfolio above: once you have changed your real holdings, this compares what happened with keeping the old ones.</p>
   <AdoptionTracking tracking={n.adoptionTracking} accounts={accounts}/></section>}
  </>}
- <Disclosure variant="card" title="Fine print">
+ {fine&&<Disclosure variant="card" title="Fine print">
   {whatif&&WHATIF_FINE_PRINT.map((x,i)=><p key={'w'+i}>{x}</p>)}
   {standins.length?<p>Stand-ins before a fund existed: {standins.map(s=>`${s.standin} for ${s.fund} before ${formatDate(s.before)}`).join('; ')}.</p>:null}
   {mix?.compare?.current_left_out?.length?<p>Left out of your portfolio (no prices): {mix.compare.current_left_out.join(', ')}. Cash and accounts without fund holdings are left out too.</p>:<p>Your portfolio here is your priced funds at today’s weights; cash and accounts without fund holdings are left out.</p>}
   {n.history_note&&<p>{n.history_note}</p>}{n.assumptions?.length?<ul>{n.assumptions.map((x,i)=><li key={i}>{x}</li>)}</ul>:null}
- </Disclosure></>}
+ </Disclosure>}</>}
  </CardStack>;
 }

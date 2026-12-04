@@ -5,6 +5,7 @@
 import {useState,type ReactNode} from 'react';
 import {Card,SelectField,SegmentedControl,NumberField,Disclosure,DataTable,StatusMessage,Takeaway,CheckRow,type Role,type Option as SelectOption} from './ui/components';
 import {BandChart} from './ui/charts';
+import {InputsPanel,OutputsSection} from './ui/ChoiceGate';
 import {money} from './ui/format';
 import {Info,Term,IRR} from './ui/definitions';
 import {ranges,stress,proceeds,held,breakdown,REFI_TEST,type Option,type WhatIfData,type WhatIfAsset,type Range,type Tax,type Inputs} from './whatif-model';
@@ -21,6 +22,8 @@ export const words=(s:string)=>s.trim().split(/\s+/).filter(Boolean).length;
 /** 'the office condo', 'the studio' (never 'the the studio'). */
 const theName=(name:string)=>'the '+name.toLowerCase().replace(/^the /,'');
 const now=(asof:string)=>+asof.slice(0,4)+(+asof.slice(5,7)-1)/12;
+/** Assumptions start open on wider screens and closed on phones (the controls' own 700px breakpoint). */
+const wide=()=>typeof window!=='undefined'&&!!window.matchMedia?.('(min-width:700px)').matches;
 
 /** Where the money goes, in a few words: 'residential', 'the S&P 500', 'US large cap 60/40'. */
 export function destWords(dest:string,mix?:Pick<Mix,'name'|'key'>){return dest===RES?'residential':mix?.key===SPY_KEY?'the S&P 500':(mix?.name.split(' · ')[0]??'the portfolio');}
@@ -38,13 +41,16 @@ export function headline(dest:string,asset:Pick<WhatIfAsset,'name'>,gap:number,w
 /** True when two low–high ranges overlap. */
 export const overlaps=(a:{lo:number;hi:number},b:{lo:number;hi:number})=>a.lo<=b.hi&&b.lo<=a.hi;
 
-type Props={data?:WhatIfData;mixes:Mix[];dest:string;onDest(v:string):void;mode:'back'|'ahead';onMode(v:'back'|'ahead'):void;onAsset?(a:WhatIfAsset):void};
+type Props={data?:WhatIfData;mixes:Mix[];dest:string;onDest(v:string):void;mode:'back'|'ahead';onMode(v:'back'|'ahead'):void;onAsset?(a:WhatIfAsset):void;shown?:boolean;onShow?():void};
 
-export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
+export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset,shown:held_,onShow}:Props){
  const assets=data?.assets??[];
  const [id,setId]=useState(assets[0]?.id??''),[back,setBack]=useState(''),[horizon,setHorizon]=useState(10);
  const [mids,setMids]=useState<Partial<Record<Key,number>>>({});
  const [taxIn,setTax]=useState<{federal:number;niit:boolean;state:number}|null>(null);
+ // Inputs on top, Outputs below (issue 495): results stay hidden behind a faded stand-in until "Show results", as the old
+ // Looking back did (ChoiceGate's pieces). The page may hold `shown` so its Fine print follows it.
+ const [own,setOwn]=useState(false),[openAssumptions]=useState(wide),shown=held_??own,show=()=>{setOwn(true);onShow?.();};
  const [loan,setLoan]=useState<number|null>(null),[rate,setRate]=useState<number|null>(null),[term,setTerm]=useState<number|null>(null),[yld,setYld]=useState<number|null>(null),[income,setIncome]=useState<number|null>(null);
  const title=<div className="ui-card-header"><div><h2 id="whatif-title">What if</h2></div></div>;
  if(!data||!assets.length)return <Card>{title}<StatusMessage kind="missing">Add a property or business to compare choices.</StatusMessage></Card>;
@@ -66,7 +72,12 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
    :<div className="ui-whatif-horizon"><span className="ui-label">Years ahead</span><SegmentedControl label="Years ahead" options={d.horizons.map(y=>[String(y),`${y} years`] as const)} value={String(horizon)} onChange={v=>setHorizon(+v)}/></div>}
  </div>;
  const toggle=<SegmentedControl label="Looking back or ahead" options={[['back','Looking back'],['ahead','Looking ahead']]} value={mode} onChange={v=>onMode(v as 'back'|'ahead')}/>;
- const missing=(msg:string)=><Card className="ui-whatif" aria-labelledby="whatif-title">{title}{toggle}{controls}<StatusMessage kind="missing">{msg}</StatusMessage></Card>;
+ const layout=(outputs:JSX,assumptions?:JSX,ready=shown)=><Card className="ui-whatif" aria-labelledby="whatif-title">{title}
+  <InputsPanel heading="Inputs" level={3}>{toggle}{controls}{assumptions}
+   {!ready&&<button type="button" className="ui-panel-go" onClick={show}>Show results</button>}</InputsPanel>
+  <OutputsSection heading="Outputs" level={3} ready={ready}>{outputs}</OutputsSection>
+ </Card>;
+ const missing=(msg:string)=>layout(<StatusMessage kind="missing">{msg}</StatusMessage>,undefined,true);
  if(keys.some(k=>!source[k]))return missing('Growth history is unavailable for this choice.');
  const res={loan:loan??Math.max(0,Math.round(cash/10000)*10000),rate:rate??d.res.rate,term:term??d.res.term,yield:yld??d.res.yield};
 
@@ -78,14 +89,13 @@ export function WhatIf({data,mixes,dest:pick,onDest,mode,onMode,onAsset}:Props){
   const g=Object.fromEntries(keys.map(k=>[k,{lo:actual[k]!,mid:actual[k]!,hi:actual[k]!}])) as Record<Key,Range>;
   const paths=ranges(inp,g,k=>option[k as Key]),end=(k:Key)=>paths[k].mid[n];
   const years=Array.from({length:n+1},(_,i)=>years0+i);
-  return <Card className="ui-whatif" aria-labelledby="whatif-title">{title}{toggle}
+  return layout(<>
    <Takeaway tone={end('dest')>=end('keep')?'up':'down'}>{headline(dest,asset,end('dest')-end('keep'),'today',mix)}</Takeaway>
    <p className="ui-caption">Actual growth since {Math.floor(years0)}, smoothed, after tax. Hindsight.</p>
-   {controls}
    <BandChart years={years} highlight="dest" label={`After-tax value of each choice from ${Math.floor(years0)} to today, on actual growth`} bands={keys.map(k=>({key:k,label:label[k],role:ROLE[k],...paths[k]}))}/>
    <DataTable label="After-tax value today"><thead><tr><th>Today, after tax</th><th>Value</th><th><IRR/></th></tr></thead>
     <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td><b>{money(end(k))}</b></td><td>{paths[k].mid[0]>0&&end(k)>0?pct(Math.pow(end(k)/paths[k].mid[0],1/n)-1):'—'}</td></tr>)}</tbody></DataTable>
-  </Card>;
+  </>);
  }
 
  const growth=Object.fromEntries(keys.map(k=>{const s=source[k]!,m=mids[k]??s.mid,shift=m-s.mid;return [k,{lo:s.lo+shift,mid:m,hi:s.hi+shift,worst:(s.worst??s.lo)+shift,crash:s.crash}];})) as Record<Key,Range&{worst:number}>;
@@ -113,20 +123,7 @@ const why=keys.map(k=>{const b=breakdown(inp,option[k],growth[k].mid),r={start:M
  const cell=(k:Key,t:Test,has=true)=>{const v=tests[k][t];if(v==null||!has)return <td key={k}>—</td>;
   const figure=<Term title={`${label[k]}: ${ROWS[t].toLowerCase()}`} body={used(k,t)}>{money(v)}</Term>;
   return <td key={k}>{t==='mid'?<b>{figure}</b>:<>{figure}<span className="ui-caption ui-whatif-delta"> {v>=tests[k].mid?'+':'−'}{short(v-tests[k].mid)}</span></>}</td>;};
- return <Card className="ui-whatif" aria-labelledby="whatif-title">{title}{toggle}
- <Takeaway tone={gap>=0?'up':'down'}>{headline(dest,asset,gap,`by ${endYear}`,mix)}</Takeaway>
- <p className="ui-caption">{line}</p>
- {controls}
- <BandChart years={years} highlight="dest" label={`Each choice from ${Math.floor(years0)} to ${endYear}, middle line and range: kept asset net of its loan plus rent until sold, sell choices after tax`} marker={{year:years.at(-1)!,value:paths.keep.mid[horizon],label:'Keep: sold, after tax',role:ROLE.keep}} bands={keys.map(k=>({key:k,label:label[k],role:ROLE[k],...drawn[k]}))}/>
- <p className="ui-caption">All endings are cash in the bank after tax.</p>
- <DataTable label={`After-tax value in ${endYear}`}><thead><tr><th>In {endYear}, after tax</th><th>Low</th><th>Middle</th><th>High</th></tr></thead>
-  <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td>{money(paths[k].lo[horizon])}</td><td><b>{money(paths[k].mid[horizon])}</b></td><td>{money(paths[k].hi[horizon])}</td></tr>)}</tbody></DataTable>
- <DataTable label={`How each middle case adds up by ${endYear}`}><thead><tr><th>Middle case, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{label[k]}</th>)}</tr></thead>
-  <tbody>{WHY.map(([text,f])=><tr key={f}><th>{text}</th>{why.map(w=><td key={w.k}>{!w.property&&(f==='rent'||f==='paydown')?'—':f==='start'?money(w.start):signed(f==='tax'?-w.tax:w[f])}</td>)}</tr>)}
-  <tr><th>Cash after sale</th>{why.map(w=><td key={w.k}><b>{money(w.end)}</b></td>)}</tr></tbody></DataTable>
- <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{label[k]}</th>)}</tr></thead>
-  <tbody>{(['mid','worst','crash','refi'] as const).map(t=><tr key={t}><th>{ROWS[t]}</th>{keys.map(k=>cell(k,t,t!=='refi'||loans[k]))}</tr>)}</tbody></DataTable>
- <Disclosure title="Assumptions">
+ const assumptions=<Disclosure title="Assumptions" defaultOpen={openAssumptions}>
   <div className="ui-whatif-levers">
   <fieldset className="ui-fieldset"><legend>Growth a year, middle case</legend>
    {keys.map(k=><div key={k}>{pctField(label[k],growth[k].mid,v=>setMids({...mids,[k]:v}),.1,
@@ -148,8 +145,20 @@ const why=keys.map(k=>{const b=breakdown(inp,option[k],growth[k].mid),r={start:M
    {option.dest==='res'&&pctField('Residential, share of price a year',res.yield,setYld,.1,<Info title="Residential net rent">A typical net yield after costs.</Info>)}
   </fieldset>
   </div>
- </Disclosure>
- </Card>;
+ </Disclosure>;
+ return layout(<>
+ <Takeaway tone={gap>=0?'up':'down'}>{headline(dest,asset,gap,`by ${endYear}`,mix)}</Takeaway>
+ <p className="ui-caption">{line}</p>
+ <BandChart years={years} highlight="dest" label={`Each choice from ${Math.floor(years0)} to ${endYear}, middle line and range: kept asset net of its loan plus rent until sold, sell choices after tax`} marker={{year:years.at(-1)!,value:paths.keep.mid[horizon],label:'Keep: sold, after tax',role:ROLE.keep}} bands={keys.map(k=>({key:k,label:label[k],role:ROLE[k],...drawn[k]}))}/>
+ <p className="ui-caption">All endings are cash in the bank after tax.</p>
+ <DataTable label={`After-tax value in ${endYear}`}><thead><tr><th>In {endYear}, after tax</th><th>Low</th><th>Middle</th><th>High</th></tr></thead>
+  <tbody>{keys.map(k=><tr key={k} data-tone={ROLE[k]} aria-current={k==='dest'||undefined}><th>{label[k]}</th><td>{money(paths[k].lo[horizon])}</td><td><b>{money(paths[k].mid[horizon])}</b></td><td>{money(paths[k].hi[horizon])}</td></tr>)}</tbody></DataTable>
+ <DataTable label={`How each middle case adds up by ${endYear}`}><thead><tr><th>Middle case, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{label[k]}</th>)}</tr></thead>
+  <tbody>{WHY.map(([text,f])=><tr key={f}><th>{text}</th>{why.map(w=><td key={w.k}>{!w.property&&(f==='rent'||f==='paydown')?'—':f==='start'?money(w.start):signed(f==='tax'?-w.tax:w[f])}</td>)}</tr>)}
+  <tr><th>Cash after sale</th>{why.map(w=><td key={w.k}><b>{money(w.end)}</b></td>)}</tr></tbody></DataTable>
+ <DataTable label={`Stress tests: after-tax value in ${endYear}`}><thead><tr><th>Stress test, {endYear}</th>{keys.map(k=><th key={k} data-tone={ROLE[k]}>{label[k]}</th>)}</tr></thead>
+  <tbody>{(['mid','worst','crash','refi'] as const).map(t=><tr key={t}><th>{ROWS[t]}</th>{keys.map(k=>cell(k,t,t!=='refi'||loans[k]))}</tr>)}</tbody></DataTable>
+ </>,assumptions);
 }
 /** Fine-print lines for the what-if (the page's one Fine print). */
 export const WHATIF_FINE_PRINT=['What if is hypothetical: past growth rates replayed forward, not a forecast.',
