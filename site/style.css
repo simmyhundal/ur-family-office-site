@@ -751,9 +751,13 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .try-shot .preview { margin-top: 0; }
 
 /* Home hero: rotating last word (2026-11-29) */
-.roi-word { display: block; width: fit-content; transition: opacity .28s ease, transform .28s ease; }
-.roi-word.out { opacity: 0; transform: translateY(.25em); }
-@media (prefers-reduced-motion: reduce) { .roi-word { transition: none; } }
+/* A rotating headline word (site/js/home.mjs rotate): out and back in. The hero's sits on its own line; the card's inline. */
+.rot-word { transition: opacity .28s ease, transform .28s ease; }
+.rot-word.out { opacity: 0; transform: translateY(.25em); }
+@media (prefers-reduced-motion: reduce) { .rot-word { transition: none; } }
+.roi-word { display: block; width: fit-content; }
+.whatif-word { display: inline-block; }
+#fam-h .nowrap { white-space: nowrap; }
 /* Hero Mac screen (issue 465): the Plus Details exhibit "ROI per account vs. SPY", drawn by the shared Plus components
    (js/hero-chart.mjs) over the screenshot, which stays as the fallback. Laid out at 600×375 px and scaled to the screen. */
 .mac-screen { position: relative; }
@@ -776,19 +780,36 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .plus-ui .hxr-body .ui-legend { margin: 6px 0 0; }
 .plus-ui .hxr-body .ui-date-inspector, .plus-ui .hxr-body > :nth-child(3) > .ui-status { display: none; }
 .plus-ui .hxr-note { grid-area: note; align-self: end; margin: 0 0 6px; color: var(--ink-3); font-size: 11.5px; line-height: 1.4; }
-.hxr path, .hxr circle, .hxr line { transition: d .45s var(--ease), cx .45s var(--ease), cy .45s var(--ease), x1 .45s var(--ease), x2 .45s var(--ease); }
-@media (prefers-reduced-motion: reduce) { .hxr path, .hxr circle, .hxr line { transition: none; } }
+.hxr path, .hxr circle, .hxr line, .wxc path, .wxc circle, .wxc line { transition: d .45s var(--ease), cx .45s var(--ease), cy .45s var(--ease), x1 .45s var(--ease), x2 .45s var(--ease), y1 .45s var(--ease), y2 .45s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .hxr path, .hxr circle, .hxr line, .wxc path, .wxc circle, .wxc line { transition: none; } }
 
 /* Home hero line: "Go with ~~ur gut~~ Ur Family Office." in the wordmark's type (2026-11-29) */
 .gut-line s { text-decoration-thickness: 2px; color: var(--muted, inherit); }
 .gut-line .brand-word { font-size: inherit; white-space: nowrap; }
 
 /* Pricing: three plans in one row on desktop (Family added 2026-11-29) */
-@media (min-width: 1000px) { .plans { grid-template-columns: repeat(3, minmax(0, 320px)); } }
+@media (min-width: 1000px) { .plans { grid-template-columns: repeat(auto-fit, minmax(0, 320px)); } }
 
 /* Home: the second card sells Family (issue 464, 2026-12-02); no price yet */
 .mac-wrap .mac-cap { margin-top: 6px; font-weight: 650; font-size: 1.05rem; color: var(--ink-2); max-width: none; }
 .fam-card { padding: 22px 22px 16px; }
+.fam-shot { display: block; width: 100%; height: auto; border-radius: 8px; }
+/* The card's live What if chart (js/whatif-chart.mjs, design 560×424, scaled to the box): replaces the screenshot once drawn. */
+.wx-box { position: relative; display: block; }
+.wx { display: none; }
+.wx-box.live { aspect-ratio: 560 / 424; }
+.wx-box.live .fam-shot { visibility: hidden; position: absolute; inset: 0; height: 100%; }
+.wx-box.live .wx { position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; }
+.wx { --surface-2: #f2f4f7; --line-2: #d0d5dd; --up: #067647; --down: #b42318; --warn: #93670b; }
+@media (prefers-color-scheme: dark) { .wx { --surface-2: #1a1f27; --line-2: #363d4a; --up: #47cd89; --down: #ff8a80; --warn: #f0c560; } }
+.wx .wxc-stage { position: absolute; left: 0; top: 0; width: 560px; max-width: none; height: 424px; transform-origin: 0 0; visibility: hidden; text-align: left; }
+.wx.ready .wxc-stage { visibility: visible; }
+.wxc-top { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.plus-ui .wxc .ui-takeaway { margin: 8px 0 0; min-height: 2.5em; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--ink); text-wrap: balance; }
+.plus-ui .wxc .ui-caption { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+.plus-ui .wxc .ui-legend { margin: 4px 0 0; }
+.plus-ui .wxc .ui-date-inspector { display: none; }
+.fam-sub { margin: 12px 0 0; max-width: 40ch; color: var(--ink-2); font-size: 1.05rem; }
 .fam-lead { margin: 0 0 12px; color: var(--ink-2); font-weight: 600; }
 .fam-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 12px; }
 .fam-list li { display: flex; align-items: center; gap: 14px; font-size: 1.05rem; }
@@ -810,9 +831,15 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 .plan .btn.inquire:hover { background: var(--family-accent-soft); }
 .plan-family.featured { border-top-color: var(--family-accent); background: var(--family-accent-soft); padding-left: 16px; padding-right: 16px; }
 .plan-family .plan-badge { background: var(--family-accent); color: var(--family-accent-ink); left: 16px; }
-.plan-family.featured .btn.inquire { background: var(--family-accent); border-color: var(--family-accent); color: var(--family-accent-ink); }
+.plan-family.featured .btn, .plan-family.featured .btn.inquire { background: var(--family-accent); border-color: var(--family-accent); color: var(--family-accent-ink); }
 
-/* Phones: the three plans side by side in one compact table instead of stacked cards (issue 508). */
+/* Family's two prices (monthly big, annual under it) and the line under its Reserve button */
+.plan .price-box { align-self: start; }
+.plan .price-alt { margin: 0 0 4px; font-weight: 650; color: var(--ink-2); }
+.plan .plan-note, .plan-table .plan-note { display: block; margin: 10px 0 0; text-align: center; font-size: var(--t-sm); color: var(--ink-2); }
+.plan-table .plan-note { font-size: .68rem; margin-top: 6px; }
+
+/* Phones: the plans side by side in one compact table instead of stacked cards (issue 508). */
 .plan-table { display: none; }
 @media (max-width: 599px) {
   #plans:has(.plan) { display: none; }
@@ -835,3 +862,28 @@ th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color:
 #family .eyebrow, #family .grad-text, .fam-ic, .fam-card .pv-hook b { color: var(--family-accent); }
 #family .grad-text { background: none; -webkit-text-fill-color: var(--family-accent); }
 #family .btn.big { background: var(--family-accent); border-color: var(--family-accent); color: var(--family-accent-ink); }
+
+/* ---------- pricing: "How much is better investing worth?" (worth.mjs) ---------- */
+/* --previous: the faded, dashed purple the Plus product uses for a secondary series of your own
+   (frontend/plus/src/ui/styles.css and seriesStyle, role "previous": same 45% mix, dash 6 4). */
+:root { --previous: color-mix(in srgb, var(--mix) 45%, transparent); }
+.worth { display: grid; gap: 14px; max-width: 860px; margin: 0 auto; min-width: 0; }
+.worth-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; align-items: end; }
+.worth-inputs .field { grid-column: auto; }
+.worth input { width: 100%; min-width: 0; box-sizing: border-box; }
+.worth-fig { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; min-width: 0; }
+.worth-better { fill: none; stroke: var(--mix); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.worth-today { fill: none; stroke: var(--previous); stroke-width: 2.25; stroke-dasharray: 6 4; stroke-linecap: round; }
+.worth .worth-end { fill: var(--ink); font-weight: 600; font-size: 12px; }
+.worth-key { background: var(--mix); }
+.worth-key.today { background: repeating-linear-gradient(90deg, var(--previous) 0 6px, transparent 6px 10px); }
+.worth-result { margin: 0; font-weight: 600; }
+.worth p.muted { margin: 0; }
+.tip.info { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border: 1.5px solid currentColor; border-bottom-style: solid; border-radius: 50%; font: italic 700 .7em/1 Georgia, serif; color: var(--ink-2); vertical-align: .15em; letter-spacing: 0; }
+.tip.info::after { font: 400 .82rem/1.4 var(--font); letter-spacing: 0; }
+.worth-result { position: relative; } .worth-result .tip.info { position: static; } .worth-result .tip.info::after { left: 0; }  /* opens under the whole line */
+/* the title's (i): its text opens centred under the whole heading, so it never runs off a phone screen */
+#worth .section-head { position: relative; } #worth-h .tip.info { position: static; } #worth-h .tip.info::after { left: 50%; transform: translateX(-50%); }
+/* Family sold monthly and yearly: two Stripe buttons, stacked */
+.plan-buys { display: grid; gap: 8px; } .plan-buys .btn { width: 100%; box-sizing: border-box; }
+.plan-table .plan-buys .btn { min-height: 40px; padding: 0 8px; font-size: .78rem; }

@@ -83,13 +83,13 @@ test("the owner is not described as an MBA student (About, site.json)", async ()
 test("Home shows the real Plus demo on a MacBook (not a phone) and links it as 'See demo'", async () => {
   const home = await read("");
   // Interview 2026-12-02: "Try Plus" read as buying. The button says demo, and the line under it says invented, no sign-up.
-  assert.match(home, /<a class="btn big" href="plus-demo\/" aria-label="See the Plus demo with an invented household">See demo </);
-  assert.match(home, /<p class="demo-note">An invented household\. No sign-up\.<\/p>/);
+  assert.match(home, /<a class="btn big" href="plus-demo\/" aria-label="See the Family demo with an invented household">See demo </);
+  assert.doesNotMatch(home, /demo-note/);  // owner removed "An invented household. No sign-up." (2026-12-04)
   assert.ok(!home.includes(">Try Plus "), "no 'Try Plus' button (it read as buying)");
   const fig = home.match(/<figure class="mac-wrap[\s\S]*?<\/figure>/)[0];
   assert.match(fig, /<a class="mac" href="plus-demo\/"/); assert.match(fig, /class="mac-lid"/); assert.match(fig, /class="mac-base"/);
   assert.match(fig, /<img src="img\/plus-mac-light\.png"[^>]*width="1280" height="800"/); assert.match(fig, /srcset="img\/plus-mac-dark\.png"/);
-  assert.match(fig, /on a Mac/); assert.match(fig, /<span class="shot-tag">See the UFO Plus demo<\/span>/);
+  assert.match(fig, /on a Mac/); assert.doesNotMatch(fig, /shot-tag/);  // no nudge banner on the laptop (owner, 2026-12-04)
   assert.doesNotMatch(home.match(/<section class="section plus-band"[\s\S]*?<\/section>/)[0], /phone/i, "no phone preview of Plus (decision 0014: a Mac app)");
   assert.doesNotMatch(home, /plus-demo-(light|dark)|class="phone/);
   const css = await readFile(new URL("style.css", site), "utf8");
@@ -116,7 +116,8 @@ test("Plus is $67/year, tax included, with an 'Area 67' clearance tag that never
   const plus = plans.find((p) => p.id === "plus");
   assert.equal(plus.price, "$67/year"); assert.equal(plus.tax_included, true); assert.equal(plus.clearance, "Area 67");
   assert.ok(plans.every((p) => p.tax_included === true));
-  assert.doesNotMatch(JSON.stringify(plans), /month|AREA67|area-?67\b(?! )/i, "annual only; the theme is never written like a code");
+  assert.doesNotMatch(JSON.stringify(plans.filter((p) => p.id !== "family")), /month/i, "Plus is annual only (Family also has a monthly price, issue 518)");
+  assert.doesNotMatch(JSON.stringify(plans), /AREA67|area-?67\b(?! )/i, "the theme is never written like a code");
   const pricing = await read("pricing/");
   assert.equal(pricing.split("Prices include tax.").length - 1, 1, "said once");
   const { clearanceHtml } = await import("../../site/js/plans.mjs");
@@ -226,17 +227,17 @@ test("word budget: Home ≤ 220, Sign up ≤ 100, Try ≤ 240 (issue 239)", asyn
 // Trim part 2 (issue 239): Pricing stays short, and its plans are only the ones on sale or planned.
 test("Pricing: at most 200 visible words (page text plus the plan cards incl. the refund policy), two FAQ questions, no Scheduler plan", async () => {
   const html = await read("pricing/");
-  const { plans } = JSON.parse(await readFile(new URL("data/plans.json", site), "utf8"));
-  assert.deepEqual(plans.map((p) => p.id), ["free", "plus", "family"], "owner, 2026-11-29: list the Family tier");
+  const { plans: all } = JSON.parse(await readFile(new URL("data/plans.json", site), "utf8"));
+  const plans = all.filter((p) => p.status !== "hidden");
+  assert.deepEqual(plans.map((p) => p.id), ["free", "family"], "issue 518: Free and Family only; Plus is hidden");
   const main = html.match(/<main[\s\S]*<\/main>/)[0].replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<svg[\s\S]*?<\/svg>/g, " ");
   const text = main.replace(/<[^>]+>/g, " ").replace("Loading plans…", " ");
-  const cards = plans.map((p) => [p.status, p.name, p.price, p.blurb, ...p.features, p.teaser ? `See the ${p.name} demo →` : "", p.id === "free" ? "Try it free" : "Get Plus"].join(" ")).join(" ");
+  const cards = plans.map((p) => [p.status, p.name, p.price, p.blurb, ...p.features, p.teaser ? `See the ${p.name} demo →` : "", p.id === "free" ? "Try it free" : "Reserve", p.reserve_note || ""].join(" ")).join(" ");
   const words = (text + " " + cards).split(/\s+/).filter(Boolean).length;
   assert.ok(words <= 200, `Pricing has ${words} words`);
-  assert.equal((html.match(/<h3>/g) || []).length, 2);
-  assert.match(html, /<h3>Am I charged\?<\/h3>/);
-  assert.match(html, /<h3>Refunds<\/h3>/);
-  assert.match(html, /full refund, no questions asked/);
+  // Since the owner-approved FAQ rewrite (2026-12-04), "Good to know" renders from plans.json `faq` (tests/site/worth.test.mjs).
+  assert.equal((html.match(/<h3>/g) || []).length, 0, "no FAQ hard-coded in the page");
+  assert.match(html, /faqHtml\(all\.faq,/);
   for (const gone of ["No card needed", "not a purchase</li>", "never uploaded", "Scheduler", 'class="assure"']) assert.ok(!html.includes(gone), gone);
 });
 
@@ -263,7 +264,7 @@ test("Plus buttons are marked for buying; no waitlist wording; 'portfolio' not '
     for (const text of [visibleText(html), title, desc]) assert.ok(!/\bmix(es)?\b/i.test(text), `${rel || "home"}: says "mix": ${text.match(/.{0,40}\bmix\b.{0,20}/i)?.[0]}`);
   }
   assert.ok(marked >= 1, "Try's next step (Home's Plus card opens the demo)");
-  assert.doesNotMatch(await read(""), /After checkout|installer-shot|Open the live demo/, "Home stays short: setup details live on Pricing");
+  assert.doesNotMatch(await read(""), /After checkout|Open the live demo/, "Home stays short: setup details live on Pricing");
   for (const f of ["app.js", "share.mjs", "portfolios.mjs", "lesson.mjs", "result.mjs", "home.mjs"]) {
     const js = (await readFile(new URL("js/" + f, site), "utf8")).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
     for (const m of js.matchAll(/(["`])((?:(?!\1).)*)\1/g)) assert.ok(m[2] === "mix" || !/(?<![-#.])\b[Mm]ix(es)?\b(?![-=(])/.test(m[2].replace(/\$\{[^}]*\}/g, "")), `${f}: "${m[2]}"`);
@@ -272,7 +273,7 @@ test("Plus buttons are marked for buying; no waitlist wording; 'portfolio' not '
   const home = await read("");
   for (const text of [plans, visibleText(home)]) assert.ok(!/\bmix\b|optimi[sz]|walk-forward|what-if|strateg/i.test(text), "Plus copy matches the product");
   const plus = JSON.parse(plans).plans.find((p) => p.id === "plus");
-  assert.equal(plus.status, "selling");
+  assert.equal(plus.status, "hidden", "issue 518: off the Pricing page, kept for Home, Try and the demo");
   assert.ok(plus.features.some((f) => /30% to 100% stocks/.test(f) && /world or US-only/.test(f)), "the portfolios Next steps really shows (30/70 to all stocks)");
   assert.match(plus.blurb, /never moves money/, "read-only, said on the card");
   assert.ok(plus.features.includes("Your numbers never leave your computer"));
@@ -284,19 +285,20 @@ test("Plus buttons are marked for buying; no waitlist wording; 'portfolio' not '
 test("Home Plus wording and caption; refund policy on Terms and Pricing", async () => {
   const home = await read("");
   assert.ok(!/\$67\/YR/i.test(home), "no price label in the hero (issue 464)");
-  assert.match(home, /<figcaption class="mac-cap">Understand past performance\. Own the future\.<\/figcaption>/);
+  assert.match(home, /<figcaption class="mac-cap" data-site="tagline">Compare past performance\. Own the future\.<\/figcaption>/);
   assert.ok(!home.includes("in a Mac app") && home.includes('Go with <s>ur gut</s> <span class="brand-word"><b>U</b>r <b>F</b>amily <b>O</b>ffice</span>.'), "owner, 2026-11-27: no 'on your Mac' on Home");
   const terms = await read("terms/");
   assert.match(terms, /<h2>Refunds<\/h2>/);
-  assert.match(terms, /Last updated November 23, 2026/);
-  for (const html of [terms, await read("pricing/")]) assert.match(html, /within 30 days of purchase for a full refund, no questions asked\. Refunds go back to your original payment method\. After 30 days you can cancel anytime; Plus keeps working until the end of your paid year\./);
+  assert.match(terms, /Last updated December 4, 2026/);
+  for (const html of [terms.replace(/<[^>]+>/g, "")]) assert.match(html, /within 30 days of purchase for a full refund, no questions asked\. Refunds go back to your original payment method\. After 30 days you can cancel anytime; Family keeps working until the end of the month or year you paid for\. To ask, use the sign-up form\. Pre-orders: if we can’t deliver what you paid for, we refund you in full\./);
 });
 
 test("no visible 'pre-order' wording remains on the public pages", async () => {
   const fs = await import("node:fs/promises");
   for (const f of ["index.html", "pricing/index.html", "signup/index.html", "terms/index.html", "privacy/index.html", "data/plans.json", "js/plans.mjs"]) {
     const t = await fs.readFile(new URL("../../site/" + f, import.meta.url), "utf8");
-    assert.doesNotMatch(t.replace(/<!--[\s\S]*?-->/g, ""), /pre-?order/i, f);
+    // The one exception (owner, 2026-12-04): the Terms refund sentence for pre-orders.
+    assert.doesNotMatch(t.replace(/<!--[\s\S]*?-->/g, "").replace("Pre-orders: if we can’t deliver what you paid for, we refund you in full.", ""), /pre-?order/i, f);
   }
 });
 
@@ -309,7 +311,7 @@ test("every 'Have a code?' box obeys show_code_box (issue 339)", async () => {
 });
 
 // Header CTA is site.json cta_label ("Get UFO") and opens the Plus card on Pricing, on every page; the footer keeps "Sign up".
-test("header CTA: Get UFO -> pricing/#plus on every page", async () => {
+test("header CTA: Get UFO -> pricing/#family (site.json cta_plan) on every page", async () => {
   const { readdir } = await import("node:fs/promises");
   const pages = [];
   const walk = async (dir) => { for (const e of await readdir(new URL(dir, site), { withFileTypes: true })) {
@@ -321,7 +323,7 @@ test("header CTA: Get UFO -> pricing/#plus on every page", async () => {
     const m = html.match(/<a class="nav-cta"[^>]*>[^<]*<\/a>/);
     if (!m) continue;
     const up = "../".repeat(rel.split("/").filter(Boolean).length);
-    assert.equal(m[0], `<a class="nav-cta" href="${up}pricing/#plus">Get UFO</a>`, rel || "home");
+    assert.equal(m[0], `<a class="nav-cta" href="${up}pricing/#family">Get UFO</a>`, rel || "home");
     n++;
   }
   assert.ok(n >= 9, `checked ${n} pages`);
