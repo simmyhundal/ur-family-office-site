@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import csv
 import json
+import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, PrivateAttr
 
 RISK_FREE_ID = "DTB3"  # FRED: 3-month Treasury bill, secondary market rate (annualized, percent)
 GAP_DAYS = 7  # a hole longer than this between points is reported (long weekends and holidays are normal)
@@ -42,11 +44,18 @@ class Point(BaseModel):
 class Series(BaseModel):
     symbol: str
     points: list[Point]
+    _days: list[date] = PrivateAttr(default_factory=list)
+    _days_n: int = PrivateAttr(default=-1)
+
+    def _day_index(self) -> list[date]:
+        """Sorted point dates, rebuilt only when the number of points changes (lookups run thousands of times)."""
+        if self._days_n != len(self.points):
+            self._days, self._days_n = [p.day for p in self.points], len(self.points)
+        return self._days
 
     def on_or_before(self, day: date) -> float | None:
         """Last known adjusted value on or before `day` (total-return index), or None before the first point."""
-        days = [p.day for p in self.points]
-        i = bisect_right(days, day)
+        i = bisect_right(self._day_index(), day)
         return self.points[i - 1].value if i else None
 
     def splits(self) -> list[tuple[date, float]]:
@@ -54,8 +63,7 @@ class Series(BaseModel):
 
     def close_on_or_before(self, day: date) -> float | None:
         """Last known actual close on or before `day` (falls back to the adjusted value if none was stored)."""
-        days = [p.day for p in self.points]
-        i = bisect_right(days, day)
+        i = bisect_right(self._day_index(), day)
         if not i:
             return None
         p = self.points[i - 1]
@@ -126,15 +134,44 @@ class WebClient:
     YAHOO_UA = "Mozilla/5.0"
     FRED_UA = "ur-family-office-price-loader/0.1"
 
-    def _get(self, url: str, user_agent: str | None) -> bytes:
+    BUSY_RETRIES = 2  # extra tries after an HTTP 429
+    BUSY_BACKOFF = (2.0, 5.0)  # seconds to wait before each retry
+
+    @staticmethod
+    def _ssl_context() -> ssl.SSLContext:
+        """HTTPS trust store from certifi, so a packaged app does not depend on the build machine's certificate paths."""
         try:
-            req = urllib.request.Request(url, headers={"Accept": "*/*", **({"User-Agent": user_agent} if user_agent else {})})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                return r.read()
-        except urllib.error.HTTPError as e:
-            raise PriceError(f"The price service answered {e.code}.") from None
-        except (urllib.error.URLError, TimeoutError, OSError):
-            raise PriceError("Could not reach the price service (check the internet connection).") from None
+            import certifi
+            return ssl.create_default_context(cafile=certifi.where())
+        except Exception:  # noqa: BLE001 - fall back to the system store rather than fail to start
+            return ssl.create_default_context()
+
+    def _open(self, req: urllib.request.Request):
+        return urllib.request.urlopen(req, timeout=30, context=self._ssl_context())
+
+    def _sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
+
+    def _get(self, url: str, user_agent: str | None) -> bytes:
+        req = urllib.request.Request(url, headers={"Accept": "*/*", **({"User-Agent": user_agent} if user_agent else {})})
+        for attempt in range(self.BUSY_RETRIES + 1):
+            try:
+                with self._open(req) as r:
+                    return r.read()
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    if attempt < self.BUSY_RETRIES:
+                        self._sleep(self.BUSY_BACKOFF[min(attempt, len(self.BUSY_BACKOFF) - 1)])
+                        continue
+                    raise PriceError("The price service is busy. Try again in a few minutes.") from None
+                raise PriceError(f"The price service answered {e.code}.") from None
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                reason = getattr(e, "reason", e)
+                if isinstance(reason, ssl.SSLCertVerificationError) or isinstance(e, ssl.SSLCertVerificationError):
+                    raise PriceError("Could not verify the price service's security certificate. Check the computer's date and time, "
+                                     "and any VPN or security software that inspects web traffic.") from None
+                raise PriceError("Could not reach the price service (check the internet connection).") from None
+        raise PriceError("The price service is busy. Try again in a few minutes.")
 
     def fetch(self, symbol: str, start: date, end: date) -> list[Point]:
         p1 = int(datetime(start.year, start.month, start.day, tzinfo=timezone.utc).timestamp())
@@ -148,12 +185,21 @@ class WebClient:
         return parse_yahoo_chart(payload, symbol)
 
     def fetch_fred(self, series_id: str, start: date, end: date, user_agent: str | None = None) -> list[Point]:
-        """`user_agent` None sends Python's own: on 2026-12-02 FRED timed out on FRED_UA and answered the default."""
+        """`user_agent` None sends Python's own. FRED drops some user agents without an answer (FRED_UA on 2026-12-02 and
+        again on 2026-12-10, when it failed every account in a fresh install), so on a connection failure try the others."""
         q = urllib.parse.urlencode({"id": series_id, "cosd": start.isoformat(), "coed": end.isoformat()})
-        return parse_fred_csv(self._get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?{q}", user_agent).decode("utf-8", "replace"), series_id)
+        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?{q}"
+        agents = [user_agent] + [a for a in (None, self.FRED_UA) if a != user_agent]
+        for i, agent in enumerate(agents):
+            try:
+                return parse_fred_csv(self._get(url, agent).decode("utf-8", "replace"), series_id)
+            except PriceError as e:
+                if i == len(agents) - 1 or "Could not reach" not in str(e):
+                    raise
+        raise AssertionError("unreachable")
 
     def fetch_risk_free(self, start: date, end: date) -> list[Point]:
-        return self.fetch_fred(RISK_FREE_ID, start, end, self.FRED_UA)
+        return self.fetch_fred(RISK_FREE_ID, start, end)
 
 
 # ---- cache + fallback ----

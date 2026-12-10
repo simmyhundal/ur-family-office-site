@@ -33,6 +33,7 @@ test('axis labels follow rounded money steps, with a tighter short-period range'
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {Overview} from '../src/Overview';
+import {MoneyMapCard} from '../src/Family';
 import {IRR_DEF} from '../src/ui/definitions';
 const noop=()=>{};
 const page=(period:string,extra:object={})=>renderToStaticMarkup(React.createElement(Overview,{data:{...data,benchmarkHolds:{IDX:'About 3,600 invented companies.'},...extra} as never,benchmark:'IDX',period,onBenchmark:noop,onPeriod:noop,onNavigate:noop}));
@@ -47,10 +48,8 @@ test('Overview: IRR is labelled next to each figure and explained once in the sh
  assert.ok(h.includes(`data-def-body="${IRR_DEF[1]}"`));
  assert.equal(IRR_DEF[1],'Your yearly return, counting when money went in and out. Like an interest rate on everything you put in.');
 });
-test('Overview: the dates the gains and returns cover show next to them, from the data',()=>{
- assert.match(page('1y'),/Covers Nov 14, 2025 – Nov 14, 2026/);
- assert.match(page('ytd'),/Covers Dec 31, 2025 – Nov 14, 2026/);
- assert.match(page('inception'),/Covers Jan 1, 2020 – Nov 14, 2026/);
+test('Overview: no "Covers" line under the hero figures (the chart axis and period selector say it)',()=>{
+ for(const k of ['1y','ytd','inception'])assert.doesNotMatch(page(k),/Covers /);
 });
 
 // Tap a total to see what is behind it (issue 550). Invented accounts; every figure on the page adds up from its lines.
@@ -111,7 +110,7 @@ test('a total toggles its list with aria-expanded, by click (and so by keyboard 
  assert.equal(btn.getAttribute('aria-expanded'),'false');assert.ok(panel.hidden);
  assert.equal(dom.window.document.querySelectorAll('button').length,1);flushSync(()=>root.unmount());
 });
-// The family's groups (Public markets, Real estate, ...) on the money map: invented block, lines from the same figures as the totals.
+// The family’s groups (Stocks and funds, Real estate, ...) on the money map: invented block, lines from the same figures as the totals.
 const family={people:[{id:'you',name:'You',sub:'A',accts:3},{id:'par',name:'Mom & Dad',sub:'B',accts:2}],
  base:{you:{pub:1300,cash:800,cry:55},par:{pub:5000,cash:2100,cry:0}},
  homes:[{p:'you',name:'Starter home',value:2000,bal:500},{p:'par',name:'Family house',value:7000,bal:0}],
@@ -120,19 +119,61 @@ const family={people:[{id:'you',name:'You',sub:'A',accts:3},{id:'par',name:'Mom 
 const famPage=(on:Record<string,boolean>,fam=family)=>renderToStaticMarkup(React.createElement(Overview,{data:{...data,...withParts(),family:fam} as never,benchmark:'IDX',period:'1y',onBenchmark:noop,onPeriod:noop,onNavigate:noop,sel:{on},setSel:noop}));
 test('Overview money map: each group total opens the accounts and assets behind it, adding up to the group',()=>{
  const html=famPage({you:true,par:true}),doc=new JSDOM(html).window.document;
- const groups=breakdowns(html).filter(x=>/^What (public markets|real estate|private business|bank cash|crypto) is made of$/.test(x.label));
+ const groups=breakdowns(html).filter(x=>/^What (stocks and funds|real estate|family business|bank cash|crypto) is made of$/.test(x.label));
  // The map is drawn twice (wide and narrow), so each group appears twice; both lists are identical.
  assert.equal(groups.length,10);
  const byLabel=new Map(groups.map(g=>[g.label,g]));assert.equal(byLabel.size,5);
  for(const g of groups){assert.equal(g.lines.reduce((s,v)=>s+v,0),g.total,g.label);assert.ok(g.lines.length>=1);}
- assert.equal(byLabel.get('What public markets is made of')!.total,6300);
- assert.equal(byLabel.get('What public markets is made of')!.lines.length,3+0+1);  // You's three accounts, Mom & Dad's accounts as one line
+ assert.equal(byLabel.get('What stocks and funds is made of')!.total,6300);
+ assert.equal(byLabel.get('What stocks and funds is made of')!.lines.length,3+0+1);  // You's three accounts, Mom & Dad's accounts as one line
  assert.equal(byLabel.get('What real estate is made of')!.total,8500);
  assert.equal(byLabel.get('What bank cash is made of')!.total,2900);
- const pubPanel=[...doc.querySelectorAll('.ui-breakdown-list')].find(u=>u.getAttribute('aria-label')==='What public markets is made of')!;
+ const pubPanel=[...doc.querySelectorAll('.ui-breakdown-list')].find(u=>u.getAttribute('aria-label')==='What stocks and funds is made of')!;
  assert.match(pubPanel.textContent!,/Joint brokerage/);assert.match(pubPanel.textContent!,/Mom & Dad’s investment accounts \(2\)/);
 });
 test('Overview money map: choosing one person lists only their pieces',()=>{
  const g=breakdowns(famPage({you:true,par:false})).filter(x=>x.label==='What real estate is made of');
  assert.equal(g.length,2);assert.equal(g[0].total,1500);assert.deepEqual(g[0].lines,[1500]);
+});
+// The installed app's accounts-only page: yearly columns by class come from the overview itself (no family block needed).
+test('Overview: yearly columns by asset class draw from the accounts-only overview, and are absent when it has none',()=>{
+ const years=[{date:'2025-12-31',by:{pub:1150}},{date:'2026-11-14',by:{pub:1300}}];
+ const withYears=page('inception',{overview:{...data.overview,years}});
+ assert.match(withYears,/By asset class/);assert.match(withYears,/class="ui-columns"/);
+ assert.doesNotMatch(page('inception'),/By asset class/);
+});
+test('Overview: the By asset class note shows with the columns, and names the money map only when there is one',()=>{
+ const years=[{date:'2025-12-31',by:{pub:1150}},{date:'2026-11-14',by:{pub:1300}}];
+ const h=page('inception',{overview:{...data.overview,years}});
+ assert.match(h,/By asset class: one column a year/);assert.doesNotMatch(h,/split as on the money map/);
+ assert.doesNotMatch(page('inception'),/By asset class: one column/);
+});
+// Clicking a kind in the money map's chart opens Details, opens that kind's row and scrolls to it (issue 550).
+test('Overview money map: a kind in the chart opens its breakdown (click or keyboard), and the Family tab’s chart stays an image',()=>{
+ const dom=new JSDOM('<div id="r"></div>');Object.assign(globalThis,{window:dom.window,document:dom.window.document,IS_REACT_ACT_ENVIRONMENT:true});
+ const scrolled:string[]=[];(dom.window as never as {HTMLElement:{prototype:Record<string,unknown>}}).HTMLElement.prototype.scrollIntoView=function(this:HTMLElement){scrolled.push(this.id);};
+ const root=createRoot(dom.window.document.getElementById('r')!);
+ flushSync(()=>root.render(React.createElement(Overview,{data:{...data,...withParts(),family} as never,benchmark:'IDX',period:'1y',onBenchmark:noop,onPeriod:noop,onNavigate:noop,sel:{on:{you:true,par:true}},setSel:noop})));
+ const doc=dom.window.document,details=doc.querySelector('.sk-drill details') as HTMLDetailsElement;
+ const kinds=[...doc.querySelectorAll('g.sk-kind')];
+ assert.equal(kinds.length,5);
+ assert.ok(kinds.every(k=>k.getAttribute('role')==='button'&&k.getAttribute('tabindex')==='0'&&/^Show what is in /.test(k.getAttribute('aria-label')!)));
+ assert.ok(!doc.querySelector('.sk-wide[role=img]'));assert.equal(doc.querySelector('.sk-wide svg')!.getAttribute('role'),'group');
+ assert.ok(!details.open);
+ const re=kinds.find(k=>k.getAttribute('aria-label')==='Show what is in Real estate')!;
+ flushSync(()=>{re.dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true}));});
+ assert.ok(details.open,'Details opens');
+ const btn=(label:string)=>[...details.querySelectorAll('button[aria-expanded]')].find(b=>doc.getElementById(b.getAttribute('aria-controls')!)!.querySelector('ul')!.getAttribute('aria-label')===label)!;
+ assert.equal(btn('What real estate is made of').getAttribute('aria-expanded'),'true');
+ assert.equal(scrolled.length,1);assert.match(scrolled[0],/-kind-/);
+ // Only the clicked kind is open, so it lands at the top of Details rather than below every other list.
+ assert.equal(btn('What bank cash is made of').getAttribute('aria-expanded'),'false');
+ const bank=kinds.find(k=>k.getAttribute('aria-label')==='Show what is in Bank cash')!;
+ flushSync(()=>{bank.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
+ assert.equal(btn('What bank cash is made of').getAttribute('aria-expanded'),'true');assert.equal(scrolled.length,2);
+ assert.equal(btn('What real estate is made of').getAttribute('aria-expanded'),'false');
+ flushSync(()=>root.unmount());
+ // No drill (the Family tab): the chart is an image with no buttons, as before.
+ const fam=renderToStaticMarkup(React.createElement(MoneyMapCard,{data:family as never,sel:{on:{you:true,par:true}}}));
+ assert.match(fam,/class="sk-wide"[^>]*role="img"/);assert.doesNotMatch(fam,/sk-kind/);
 });

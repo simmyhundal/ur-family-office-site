@@ -191,6 +191,15 @@ test("footer carries the legal name; the tagline is the new default", () => {
   assert.ok(footerHtml(cfg, "").includes("© 2026 Mycorrhiza Partners LLC DBA Ur Family Office"));
   assert.ok(footerHtml(mergeConfig({ legal_name: "Invented Co" }), "").includes("© 2026 Invented Co"));
 });
+test("footer: Demo under Product, no Sign up; tagline2 is a second field", async () => {
+  const f = footerHtml(mergeConfig({}), "../", "about");
+  assert.match(f, /<h2>Product<\/h2>[^]*<a href="\.\.\/plus-demo\/">Demo<\/a><\/nav>/);
+  assert.ok(!f.includes("Sign up") && !f.includes("signup/"));
+  assert.equal(mergeConfig({}).tagline, "Compare past performance. Own the future.");
+  assert.equal(mergeConfig({ tagline2: "X" }).tagline2, "X");
+  const raw = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../../site/data/site.json", import.meta.url), "utf8"));
+  assert.equal(raw.tagline2, "A higher view of your money");
+});
 test("founder: photo is a path inside the site, LinkedIn https only (empty hides it)", () => {
   const c = mergeConfig({ founder: { name: "A. Founder", photo: "img/founder.jpg", linkedin: "" } });
   assert.deepEqual(c.founder, { name: "A. Founder", photo: "img/founder.jpg", linkedin: "" });
@@ -219,7 +228,7 @@ test("every page's static header and footer match what chrome.mjs renders (pages
   const cfg = mergeConfig(JSON.parse(await readFile(new URL("data/site.json", site), "utf8")));
   const pages = { "index.html": ["", "home"], "try/index.html": ["../", "try"], "learn/index.html": ["../", "learn"], "learn/sharpe/index.html": ["../../", "learn"],
     "teach/index.html": ["../", "teach"], "pricing/index.html": ["../", "pricing"], "signup/index.html": ["../", "signup"], "privacy/index.html": ["../", "privacy"],
-    "terms/index.html": ["../", "terms"], "about/index.html": ["../", "about"] };
+    "terms/index.html": ["../", "terms"], "about/index.html": ["../", "about"], "retire/index.html": ["../", "retire"] };
   for (const [f, [root, key]] of Object.entries(pages)) {
     const html = await readFile(new URL(f, site), "utf8");
     assert.ok(html.includes(`<header class="site-head">${headerHtml(cfg, root, key, NAMES)}</header>`), f + " header: run node scripts/sync_site_chrome.mjs");

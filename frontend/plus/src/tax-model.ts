@@ -4,7 +4,7 @@ export type TaxAccount={id:string;label:string;value:number;nonMarket:boolean};
 export type TaxGroup={key:'taxable'|'deferred'|'free';label:string;meaning:string;value:number;share:number;accounts:TaxAccount[]};
 export type TaxHolding={symbol:string;name:string;value:number;basis:number|null;gain:number|null;gainPct:number|null;term:string};
 /** One lot sold at a loss would realize. `term` is known only when the source says so. */
-export type LossLot={lotId:string;symbol:string;detail:string;loss:number;term:'st'|'lt';wash?:string};
+export type LossLot={lotId:string;symbol:string;detail:string;loss:number;term:'st'|'lt';wash?:string;/** Funds not to buy for 30 days after a sale: the fund first, then funds tracking the same index. */avoid?:string[];/** The day a recent purchase stops causing a wash sale (ISO date). */washClears?:string};
 /** This year's realized investment income in taxable accounts. A null figure is not available (never guessed). */
 export type Investment={asof:string|null;from:string|null;shortTerm:number|null;ordinaryDividends:number|null;longTerm:number|null;qualifiedDividends:number|null;lots:LossLot[]|null;status:string};
 export type TaxData={
@@ -12,6 +12,8 @@ export type TaxData={
  gains:{accounts:{id:string;label:string;asof:string|null;holdings:TaxHolding[]}[];noPositions:string[];cashOmitted:number;term:string;
   total:{basis:number;value:number;gain:number;gainPct:number|null;excluded:{account:string;symbol:string;value:number}[];excludedValue:number}};
  investment?:Investment;
+ /** Only in the invented demo households: the filing status and pay the Tax tab opens with, in place of a rate typed in this browser. */
+ sampleRate?:{status:Status;pay:number};
  disclaimer:string;
 };
 export const MISSING_BASIS='cost basis not in your export';
