@@ -1,0 +1,123 @@
+/* Should I convert to a Roth? (site/roth/). Uses the site's tokens from style.css; reuses .card-surface, .field, .lbl, .seg and .btn. */
+.roth .wrap > * + * { margin-top: 20px; }
+.rh-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin-top: 8px; padding: 18px clamp(16px, 3vw, 24px); }
+.rh-form > .field, .rh-fields > .field { grid-column: auto; }  /* style.css makes a .field span 2 columns */
+.rh-form > .field:first-child, .rh-form > p { grid-column: 1 / -1; }
+.rh-form > p { margin: 0; }
+@media (max-width: 559px) { .rh-form { grid-template-columns: minmax(0, 1fr); } }
+.rh-form .seg { flex-wrap: wrap; }
+.rh-form .seg button, .rh-snaps button { min-height: 44px; font-size: .95rem; }
+.rh-money { position: relative; display: block; }
+.rh-money input { width: 100%; font-size: 1.1rem; font-variant-numeric: tabular-nums; padding-left: 28px; }
+.rh-pre { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+.rh-suf { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+#state { padding-left: 14px; padding-right: 30px; }
+
+.rh-line { margin: 10px 0 0; color: var(--ink-2); }
+
+.rh-bar-wrap { margin: 6px 0; }
+.rh-yr { display: block; font-size: .75rem; font-weight: 650; letter-spacing: .06em; color: var(--ink-2); margin: 0 0 4px; }
+.rh-stack { position: relative; height: 34px; background: var(--bg-2); border-radius: 4px; overflow: hidden; }
+.rh-stack i { position: absolute; top: 0; bottom: 0; display: block; }
+.rh-stack span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.rh-edge { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--surface); }
+.sw-other { background: var(--line-strong); }
+/* The converted amount: one purple per rate, a step stronger as the rate rises (0% = the standard deduction). */
+.rh-stack i { font-style: normal; }
+.rh-r0 { background: color-mix(in srgb, var(--accent) 30%, var(--bg-2)); } .rh-r1 { background: color-mix(in srgb, var(--accent) 52%, var(--bg-2)); }
+.rh-r2 { background: color-mix(in srgb, var(--accent) 72%, var(--bg-2)); } .rh-r3 { background: var(--accent); }
+.rh-r4 { background: color-mix(in srgb, var(--accent), var(--ink) 15%); } .rh-r5 { background: color-mix(in srgb, var(--accent), var(--ink) 30%); }
+.rh-r6 { background: color-mix(in srgb, var(--accent), var(--ink) 45%); } .rh-r7 { background: color-mix(in srgb, var(--accent), var(--ink) 60%); }
+.rh-stack .rh-r0 span, .rh-stack .rh-r1 span, .rh-stack .rh-r2 span { color: var(--ink); }
+.rh-stack .rh-r3 span, .rh-stack .rh-r4 span, .rh-stack .rh-r5 span, .rh-stack .rh-r6 span, .rh-stack .rh-r7 span { color: var(--accent-ink); }
+@media (prefers-color-scheme: dark) { .rh-stack .rh-r1 span, .rh-stack .rh-r2 span { color: var(--accent-ink); } }
+.rh-key { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 8px 0 0; padding: 0; }
+.rh-key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+
+.rh-adjust > summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.rh-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; margin: 8px 0 18px; }
+.rh-adjust h3 { margin: 12px 0 6px; font-size: 1.1rem; }
+.rh-compare { font-weight: 650; margin: 0 0 8px; }
+.rh-tablewrap { overflow-x: auto; margin-top: 12px; }
+.rh-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.rh-table th, .rh-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.rh-table th:first-child { text-align: left; }
+.rh-table thead th { font-weight: 650; color: var(--ink-2); }
+.rh-table tbody tr:nth-child(3) th, .rh-table tbody tr:nth-child(3) td { font-weight: 700; }
+.rh-fine h3 { font-size: 1rem; margin: 14px 0 6px; color: var(--ink); }
+.rh-fine ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.rh-cta { margin: 28px 0 56px; }
+
+/* Inputs first, results below; results blur when an input changes. */
+.rh-amount { margin-top: 4px; display: grid; gap: 10px; grid-column: 1 / -1; }
+.rh-amount input[type=range] { width: 100%; }
+.rh-snaps { flex-wrap: wrap; }
+.rh-gorow { margin: 20px 0 0; }
+.rh-go { min-height: 48px; }
+.rh-go[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.rh-hint { margin: 8px 0 0; color: var(--ink-2); }
+.rh-missing { outline: 2px solid var(--err); outline-offset: 3px; border-radius: var(--r-input); }
+.rh-money:has(.rh-missing) { outline: none; } input.rh-missing { outline: 2px solid var(--err); }
+.rh-moreq { margin: 12px 0 0; }
+.rh-results { transition: filter .2s; }
+.rh-results.blur { filter: blur(7px); opacity: .55; pointer-events: none; user-select: none; }
+.rh-block { scroll-margin-top: 124px; outline: none; }
+.rh-block + .rh-block, .rh-block + .rh-adjust { margin-top: 28px; }
+.rh-block h2 { font-size: var(--t-xl); margin: 0 0 14px; line-height: 1.25; }
+@media (max-width: 559px) { .rh-block h2 { font-size: 1.35rem; } }
+.rh-vbars { display: grid; gap: 10px; }
+.rh-vrow { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.rh-vl { font-weight: 650; }
+.rh-vv { font-variant-numeric: tabular-nums; }
+.rh-vtrack { position: relative; height: 30px; background: var(--bg-2); border-radius: 4px; overflow: hidden; }
+.rh-vtrack i { position: absolute; top: 0; bottom: 0; display: block; }
+.sv-roth, .rh-key i.sv-roth, .rh-legend i.sv-roth { background: var(--mix); }
+.sv-ira, .rh-key i.sv-ira, .rh-legend i.sv-ira { background: var(--bench); }
+.sv-savings, .rh-key i.sv-savings, .rh-legend i.sv-savings { background: repeating-linear-gradient(135deg, var(--bench) 0 3px, color-mix(in srgb, var(--bench) 45%, transparent) 3px 7px); }
+.rh-vtrack i + i { border-left: 2px solid var(--surface); }
+/* Caret on every collapsible section. */
+.rh-adjust > summary { list-style: none; justify-content: space-between; }
+.rh-adjust > summary::-webkit-details-marker { display: none; }
+.rh-adjust > summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 4px 0 12px; transition: transform .15s; }
+.rh-adjust[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.roth .wrap > details { margin-top: 20px; }
+#f-wrate .lbl label { display: inline; }
+
+/* Line chart: the page's tokens, purple for convert (--mix), orange for keep (--bench). */
+.rh-line-chart { margin: 0 0 22px; }
+.rh-line-chart h3 { font-size: 1rem; margin: 0 0 6px; }
+.rh-line-chart p { margin: 4px 0 0; }
+#chart-line { width: 100%; }
+.ml { display: block; overflow: visible; }
+.ml-grid { stroke: var(--line); stroke-width: 1; }
+.ml-tick { fill: var(--ink-2); font-size: 12px; }
+.ml-line { stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.ml-line.convert, .ml-dot.convert { stroke: var(--mix); } .ml-dot.convert { fill: var(--mix); }
+.ml-line.keep, .ml-step.keep, .ml-dot.keep { stroke: var(--bench); } .ml-dot.keep { fill: var(--bench); }
+.ml-step { stroke-width: 2.5; stroke-dasharray: 4 3; }
+.ml-end { font-size: 13px; font-weight: 700; }
+.ml-end.convert, .ml-steplab.convert { fill: var(--mix); } .ml-end.keep, .ml-steplab.keep { fill: var(--bench); }
+.ml-ring { fill: var(--bg); stroke-width: 2.5; } .ml-ring.convert { stroke: var(--mix); }
+.ml-step.convert { stroke: var(--mix); }
+.ml-steplab { font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.roth .field .lbl label { display: inline; }
+
+/* Legend under the line chart, one line per piece. The slider sits in the results and is never blurred. */
+.rh-legend { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.rh-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; vertical-align: -1px; }
+.rh-legend .rt-tip { margin-top: 6px; }
+.rh-block.blur, .rh-adjust.blur { filter: blur(7px); opacity: .55; pointer-events: none; user-select: none; }
+.rh-amount.rh-block { margin-top: 28px; }
+#f-out .rt-tip { margin-top: 8px; }
+.sv-keep, .rh-legend i.sv-keep { background: var(--bench); }
+.rh-cta .btn { display: inline-block; padding-top: 12px; padding-bottom: 12px; }
+
+/* Download conversion check: one button, the toggle beside it, then a small live thumbnail of the image. */
+.rh-share { margin-top: 8px; }
+.rh-sharerow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.rh-toggle { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: .95rem; color: var(--ink-2); cursor: pointer; }
+.rh-toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
+.rh-sharepre { margin-top: 16px; display: grid; gap: 12px; justify-items: start; }
+.rh-sharepre img { width: min(100%, 180px); aspect-ratio: 1080 / 1350; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.rh-sharepre .small { margin: 0; }
+.rh-sharepre .btn, .rh-sharerow .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding-top: 0; padding-bottom: 0; }
