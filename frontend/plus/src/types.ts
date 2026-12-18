@@ -7,12 +7,26 @@ export type Benchmark = {
 };
 
 /** One account or asset's share of each figure; the parts add up to the totals (src/ufo/performance/dashboard.py). */
-export type SourcePart = {label:string;opening:number;deposits:number;withdrawals:number;gain:number;value:number};
-export type Sources = {opening:number;deposits:number;withdrawals:number;gain:number;value:number;parts?:SourcePart[]};
+export type SourcePart = {label:string;owned_on?:string;already_owned?:number;opening:number;deposits:number;withdrawals:number;gain:number;value:number};
+export type Sources = {already_owned?:number;opening:number;deposits:number;withdrawals:number;gain:number;value:number;parts?:SourcePart[]};
 
 export type OverviewWindow = {
+  /** The latest balances, when returns stop earlier; `waiting_for` names the accounts with nothing newer. */
+  current?: {end:string;sources:Sources;waiting_for?:string[]};
   sources?: Sources;
+  /** Indices refer to this window's sources.parts in the same order. */
+  by_class?: Partial<Record<import('./family-model').Kind,{start?:string;annualized?:boolean;opening:number;value:number;irr:number|null;parts:number[];opening_at_cost?:boolean;prior_labor?:number;economic_irr?:number|null;adjustment?:number;part_returns?:(number|null)[]}>>;
   start: string; end: string; annualized: boolean; irr: number | null; value: number;
+  /** Too much of the money has no trustworthy value near the start, so no return is claimed. */
+  withheld?: boolean;
+  /** The accounts without that value. */
+  withheld_for?: string[];
+  /** Why it is withheld, when money went in or out that the activity does not list: the dates it must fall between. */
+  activity_gap?: {label:string;between:[string,string][]}[];
+  /** Why it is withheld, when a download begins after the account did: its first day. What was in the account before then is unknown. */
+  starts_late?: {label:string;first:string}[];
+  /** Sharpe of the whole line, only on a real household's family views (src/ufo/family.py window_sharpe); null when the window is too short. */
+  sharpe?: number | null;
   months: string[]; values: number[]; estimated: boolean[];
   benchmarks: Record<string, Benchmark>;
 };

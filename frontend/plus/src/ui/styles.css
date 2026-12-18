@@ -32,6 +32,8 @@
 .plus-ui .ui-legend{display:flex;gap:8px 16px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--ink-3)}.plus-ui .ui-legend>span{display:inline-flex;align-items:center;gap:6px;min-width:0}.plus-ui .ui-legend svg{width:24px;height:14px;flex:none}
 .plus-ui .ui-date-inspector{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;text-align:center;min-height:52px}.plus-ui .ui-date-inspector button{width:44px;height:44px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:50%;font-size:24px}.plus-ui .ui-date-inspector button:disabled{opacity:.35;cursor:default}.plus-ui .ui-point-values{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:14px}
 .plus-ui .ui-bars{margin:16px 0}.plus-ui .ui-bar-row{display:grid;grid-template-columns:minmax(100px,1fr) 1.4fr 66px;align-items:center;gap:12px;font-size:13px;margin:12px 0}.plus-ui .ui-bar-row strong{text-align:right}.plus-ui .ui-bar-track{position:relative;display:block;height:10px;background:var(--surface-2);border-radius:6px}.plus-ui .ui-bar-track>i{position:absolute;display:block;height:100%;border-radius:4px;background:var(--ui-tone,var(--accent))}.plus-ui .ui-bar-track>.ui-bar-zero{left:50%;width:1px;border-radius:0;background:var(--line-2)}.plus-ui .ui-bar-track>i.up{background:var(--up)}.plus-ui .ui-bar-track>i.down{background:var(--down)}
+.plus-ui .ui-mix{display:grid;gap:2px;margin:8px 0 0}.plus-ui .ui-mix b{font-weight:650;color:var(--ink-2)}
+.plus-ui .ui-excess-cell{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}.plus-ui .ui-bar-inline{flex:none;width:56px;height:8px}@media(max-width:440px){.plus-ui .ui-excess-cell{gap:6px}.plus-ui .ui-bar-inline{width:40px}}
 .plus-ui .ui-allocation{list-style:none;padding:0;margin:12px 0;display:grid;gap:12px}.plus-ui .ui-allocation li{display:grid;grid-template-columns:1fr auto;gap:5px 16px}.plus-ui .ui-allocation-track{grid-column:1/-1;height:5px;background:var(--surface-2);border-radius:5px;overflow:hidden}.plus-ui .ui-allocation-track i{display:block;height:100%;background:var(--ui-tone,var(--accent));border-radius:5px}
 .plus-ui .ui-check{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:14px}.plus-ui .ui-check input{width:20px;height:20px;flex:none;accent-color:var(--accent);margin-top:2px}.plus-ui .ui-button{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;min-height:44px;padding:8px 16px;font:inherit;font-weight:600;color:var(--ink)}
 .plus-ui .ui-source-row{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.plus-ui .ui-source-track{grid-column:1/-1;height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden}.plus-ui .ui-source-track i{display:block;height:100%;border-radius:6px}.plus-ui .ui-source-total{display:flex;justify-content:space-between;gap:14px;margin-top:16px;font-size:17px;font-weight:700}
@@ -70,6 +72,7 @@
 @media(max-width:520px){.plus-ui .ui-headline-controls{grid-template-columns:minmax(0,1fr);gap:8px}}
 
 .plus-ui .ui-point{cursor:pointer;outline:none}.plus-ui .ui-point:focus-visible circle:not(.ui-point-hit){stroke:var(--ink);stroke-width:2}.plus-ui .ui-point[aria-pressed="true"] circle:not(.ui-point-hit){stroke:var(--ink);stroke-width:2}
+.plus-ui .ui-chart-svg .ui-direction{opacity:0;font-size:12px;pointer-events:none;transition:opacity .15s}.plus-ui .ui-chart:hover .ui-direction,.plus-ui .ui-chart:focus-within .ui-direction{opacity:.7}@media(hover:none){.plus-ui .ui-chart-svg .ui-direction{opacity:.5}}
 .plus-ui .ui-point-readout{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;font-size:14px;color:var(--ink-2)}.plus-ui .ui-point-readout b{color:var(--ink);flex-basis:100%}
 
 .plus-ui .ui-track{margin-top:24px}.plus-ui .ui-track-rule{border:0;border-top:2px solid var(--line);margin:0 0 20px}.plus-ui .ui-track-title{font-size:20px;margin:0 0 4px}.plus-ui .ui-track>.ui-caption{margin:0 0 16px}
@@ -118,9 +121,12 @@
 .plus-ui .ui-slider-row{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:12px;align-items:center}
 .plus-ui .ui-slider{width:100%;min-width:0;height:28px;margin:0;accent-color:var(--ui-tone);cursor:pointer}.plus-ui .ui-slider:focus-visible{outline:2px solid var(--ui-tone);outline-offset:3px}
 .plus-ui .ui-slider-field .ui-number-wrap:focus-within{outline-color:var(--ui-tone)}
-/* What if Assumptions: one section per choice, edged and tinted in its chart line's colour; the shared section is neutral. */
+.plus-ui .ui-slider-effect{display:block;margin-right:144px;height:24px}.plus-ui .ui-sparkline{display:block;width:100%;height:24px;overflow:visible}.plus-ui .ui-sparkline polyline{stroke:var(--ui-tone);stroke-width:1.5;opacity:.75}.plus-ui .ui-sparkline line{stroke:var(--ui-tone);stroke-width:1.5}
+/* What if (issue 735): the link under the base assumptions that opens Advanced assumptions. */
+.plus-ui .ui-whatif-more{margin:12px 0 0}.plus-ui .ui-link-button{border:0;background:none;padding:0 4px 0 0;min-height:44px;font:inherit;font-weight:650;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-align:left;cursor:pointer}.plus-ui .ui-link-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* What if assumptions: one section per choice, edged and tinted in its chart line's colour; the shared section is neutral. */
 .plus-ui fieldset.ui-whatif-group{margin:16px 0 0;padding:12px 14px 14px;border-left:4px solid var(--ui-tone);border-radius:var(--t-radius-sm,10px);background:color-mix(in srgb,var(--ui-tone) 6%,var(--surface));align-content:start;gap:12px}
-.plus-ui fieldset.ui-whatif-group legend{float:left;width:100%;display:flex;align-items:center;gap:10px;margin:0;font-size:16px;font-weight:700;color:var(--ink)}
+.plus-ui fieldset.ui-whatif-group>.tax-pick{clear:both}.plus-ui fieldset.ui-whatif-group>legend{float:left;width:100%;display:flex;align-items:center;gap:10px;margin:0;font-size:16px;font-weight:700;color:var(--ink)}
 .plus-ui .ui-whatif-group legend small{display:block;font-size:11.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ui-tone)}
 .plus-ui .ui-swatch{flex:none;width:12px;height:12px;border-radius:50%;background:var(--ui-tone)}
 .plus-ui .ui-whatif-sub{margin:4px 0 -4px;font-size:13px;font-weight:650;color:var(--ink-2)}
@@ -165,12 +171,59 @@
 .plus-ui .ui-column-key{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:13px}.plus-ui .ui-column-key li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}.plus-ui .ui-column-key i{width:12px;height:12px;border-radius:2px}.plus-ui .ui-column-key b{font-variant-numeric:tabular-nums;font-weight:650}
 
 .plus-ui .details-table .ui-table th[scope=row] .ui-caption{margin:2px 0 0;font-weight:450;color:var(--ink-3);font-size:12px}.plus-ui .details-table .ui-table th .ui-quality{margin-left:4px;vertical-align:1px}.plus-ui .details-refresh{margin-top:8px}.plus-ui .details-refresh .ui-status{margin-top:8px}
-/* The public demo's household picker (HouseholdPicker.tsx): a full-screen first step over the page. */
-.plus-ui.ui-picker{position:fixed;inset:0;z-index:1000;overflow:auto;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:clamp(20px,8vh,96px) 16px 32px}
-.plus-ui.ui-picker-away .ui-picker-inner{opacity:0;transition:opacity .4s ease-in}.plus-ui.ui-picker-away{pointer-events:none}
-.plus-ui .ui-picker-inner{width:min(1040px,100%)}:root:root .plus-ui.ui-picker .ui-picker-h{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.15;font-weight:700}
-.plus-ui .ui-picker-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--ui-gap);margin-top:20px}
-.plus-ui .ui-picker-card{display:flex;flex-direction:column}.plus-ui .ui-picker-card h3{margin:0;font-size:20px}.plus-ui .ui-picker-card p{color:var(--ink-2);flex:0 0 auto}
-.plus-ui .ui-picker-card dl{margin:14px 0 0;display:grid;gap:8px}.plus-ui .ui-picker-card dl div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:8px}
-.plus-ui .ui-picker-card dt{color:var(--ink-3);font-size:13px}.plus-ui .ui-picker-card dd{margin:0;font-weight:650;text-align:right}
-.plus-ui .ui-picker-card .ui-gate-go{display:inline-flex;align-items:center;justify-content:center;margin-top:auto;padding-top:10px;text-decoration:none}.plus-ui .ui-picker-card dl{margin-bottom:18px}
+
+/* One ROI card (issue 680): Overview's return card and Details' ROI per account. */
+.plus-ui .overview-spot{display:contents}
+.plus-ui .ui-roi-card .ui-roi-takeaway{order:-1}
+.plus-ui .ui-roi-card .ui-roi-takeaway .ui-takeaway{margin:0}
+.plus-ui .ui-roi-head{margin-top:10px}
+.plus-ui .ui-roi-head h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:650;margin:0}
+.plus-ui .ui-roi-card>.ui-select-field,.plus-ui .ui-roi-card>.ppl{margin-top:12px}
+.plus-ui .ui-metric-pair[data-solo]{grid-template-columns:minmax(0,1fr)}
+.plus-ui .ui-roi-sharpe{display:inline-flex;align-items:baseline;gap:4px;margin-left:14px;color:var(--ink-2)}
+@media(max-width:520px){.plus-ui .ui-roi-sharpe{display:flex;margin:2px 0 0}}
+.plus-ui .ui-roi-foot{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+/* Share (issue 675): a quiet text button; a small panel with the choice, a preview and Download PNG. */
+.plus-ui .ui-share{width:100%;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.plus-ui .ui-share-button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:none;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.plus-ui .ui-share-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plus-ui .ui-share-button:hover,.plus-ui .ui-share-button[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
+.plus-ui .ui-share-panel{width:100%;display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.plus-ui .ui-share-panel .ui-periods{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--surface)}
+.plus-ui .ui-share-preview{width:100%;height:auto;border-radius:6px;box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px var(--line);background:#fff}
+.plus-ui .ui-share-actions,.plus-ui .ui-theater-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plus-ui .ui-share-primary,.plus-ui .ui-share-quiet{min-height:40px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.plus-ui .ui-share-primary{border:0;background:var(--accent);color:var(--accent-ink)}
+.plus-ui .ui-share-quiet{border:0;background:none;color:var(--ink-2)}
+.plus-ui .ui-share-quiet:hover{color:var(--ink)}
+.plus-ui .ui-share-status{font-size:13px;color:var(--ink-3)}
+.plus-ui .ui-share-button:focus-visible,.plus-ui .ui-share-primary:focus-visible,.plus-ui .ui-share-quiet:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* The guided first view (issues 675, 699): the card stays lit, everything else steps back. The lit part (people toggles and the
+   card) is a fixed layer between the header and the phone tab bar, centred, so each step fits one screen with Next in view. */
+/* !important: the shell's own opacity rules (html.ufo-shown #tabs) must not light a faded region. */
+html.ufo-theater [data-theater-dim]{opacity:.14!important;transition:opacity .6s ease;pointer-events:none}
+[data-theater-dim]{transition:opacity .45s ease}
+html.ufo-theater,html.ufo-theater body{overflow:hidden}
+html.ufo-theater .plus-ui .overview-spot{position:fixed;z-index:21;left:0;right:0;top:var(--ufo-theater-top,0px);bottom:0;
+ display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:clamp(8px,2vh,24px) 16px calc(var(--ufo-theater-bottom,0px) + clamp(8px,2vh,24px));overflow:hidden;background:var(--bg)}
+html.ufo-theater .plus-ui .overview-spot>*{width:min(100%,1040px);margin:0;flex:0 0 auto}
+html.ufo-theater .plus-ui .overview-spot>.ppl{position:static;padding:0;border:0;background:none}
+html.ufo-theater .plus-ui .overview-spot>.ppl>span{display:none}
+.plus-ui .ui-roi-card[data-guided]{position:relative;z-index:21;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 18px 48px -16px rgba(16,24,40,.22);outline:none}
+.plus-ui .ui-roi-card[data-guided] .ui-roi-takeaway{animation:ui-theater-line .5s ease-out}
+.plus-ui .ui-roi-card[data-guided] .ui-chart{max-width:none;margin:12px 0 4px}
+.plus-ui .ui-roi-card[data-guided] .ui-date-inspector{display:none}
+/* Each Next redraws the chart: the lines draw in from the left, the shading fades in. */
+.plus-ui .ui-roi-card[data-guided] .ui-chart-svg [data-series]{animation:ui-theater-draw .9s ease-out both}
+.plus-ui .ui-roi-card[data-guided] .ui-chart-svg .ui-area{animation:ui-theater-fade .9s ease-out both}
+.plus-ui .ui-theater-controls{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.plus-ui .ui-roi-card[data-guided] .ui-roi-foot{margin-top:10px;padding-top:10px}
+.plus-ui .ui-theater-steps{display:inline-flex;gap:6px}
+.plus-ui .ui-theater-steps i{width:22px;height:3px;border-radius:2px;background:var(--line-2);transition:background .3s ease}
+.plus-ui .ui-theater-steps i[data-on]{background:var(--accent)}
+@keyframes ui-theater-line{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes ui-theater-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes ui-theater-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){html.ufo-theater [data-theater-dim],[data-theater-dim],.plus-ui .ui-theater-steps i{transition:none}.plus-ui .ui-roi-card[data-guided] .ui-roi-takeaway,.plus-ui .ui-roi-card[data-guided] .ui-chart-svg [data-series],.plus-ui .ui-roi-card[data-guided] .ui-chart-svg .ui-area{animation:none}}
+.plus-ui .ui-roi-card[tabindex="-1"]:focus{outline:none}
+.plus-ui .ui-whatif-group .tax-pick{margin-bottom:16px}

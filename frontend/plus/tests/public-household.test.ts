@@ -28,7 +28,8 @@ test('published household embeds the current shared bundle and only invented acc
 test('public household runs all three shared tabs and changes benchmark, period and account',async()=>{
  const errors:unknown[]=[];
  const console=new VirtualConsole();console.on('jsdomError',e=>errors.push(e));
- const dom=new JSDOM(page,{url:'https://example.test/plus-demo/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:console,beforeParse(w){w.scrollTo=()=>{};w.matchMedia=()=>({matches:false,addListener(){},removeListener(){}}) as unknown as MediaQueryList;}});
+ // Also exercise the standard product entry point when the demo is staged for review.
+ const dom=new JSDOM(page.replace(' data-family-review>','>'),{url:'https://example.test/plus-demo/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:console,beforeParse(w){w.scrollTo=()=>{};w.matchMedia=()=>({matches:false,addListener(){},removeListener(){}}) as unknown as MediaQueryList;}});
  try{
   const w=dom.window;
   await until(()=>w.document.getElementById('legacy-overview')!.hidden===true);
@@ -53,7 +54,7 @@ test('public household runs all three shared tabs and changes benchmark, period 
   const plan=[...account.options].find(o=>/^Acme stock plan · Fidelity Stock Plan Services$/.test(o.textContent!))!;
   account.value=plan.value;account.dispatchEvent(new w.Event('change',{bubbles:true}));
   await until(()=>/Acme Corp is \d+\.\d% of Alex & Sam’s money, on top of the paycheck from it/.test(details.querySelector('.details-solo')!.textContent!));
-  assert.match(details.querySelector('.details-solo')!.textContent!,/same cash flows/);
+  assert.doesNotMatch(details.querySelector('.details-solo')!.textContent!,/same cash flows/);
   w.UFOBridge.navigate('next');const next=w.document.getElementById('react-next')!;
   await until(()=>!next.hidden);
   // What if… opens looking ahead (issue 463); the history replay and its portfolio picker are under Looking back.
@@ -92,5 +93,29 @@ test('public household runs all three shared tabs and changes benchmark, period 
   assert.match(w.document.querySelector('header')!.textContent!,/invented household/);
   assert.doesNotMatch(w.document.getElementById('tabs')!.textContent!,/Learn/);
   assert.deepEqual(errors,[]);
+ }finally{dom.window.close();}
+});
+
+test('dev review opens the actual published page with the family selection intact',{skip:!page.includes(' data-family-review>')},async()=>{
+ const dom=new JSDOM(page,{url:'https://example.test/plus-demo/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),beforeParse(w){w.scrollTo=()=>{};w.matchMedia=()=>({matches:false,addListener(){},removeListener(){}}) as unknown as MediaQueryList;}});
+ try{
+  const doc=dom.window.document;
+  await until(()=>!!doc.querySelector('.wr-bar'));
+  doc.querySelectorAll<HTMLButtonElement>('.review-top .pt')[1].click();
+  await until(()=>/Real estate/.test(doc.querySelector('.wr-bars')?.textContent??''));
+  const classes=data.family.views['par+you'].windows['5y'].by_class;
+  assert.equal(doc.querySelectorAll('.wr-bar').length,Object.keys(classes).length);
+  assert.match(doc.querySelector('.wr-bar')!.textContent!,/Real estate/);
+  const notes=[...doc.querySelectorAll('.wr-row .ui-info')].map(b=>b.getAttribute('aria-description')).join(' ');
+  assert.match(notes,/rent saved/);
+  assert.match(notes,/forgone pay/);
+  doc.querySelector<HTMLButtonElement>('.review-top .pt')!.click();
+  await until(()=>!doc.querySelector('.wr-find')?.textContent?.includes('Employer stock'));
+  dom.window.UFOBridge.navigate('details');
+  await until(()=>!!doc.querySelector('#react-details .details-table')?.textContent?.includes('Group total'));
+  assert.equal(doc.querySelector('#react-details .account-name'),null);
+  assert.match(doc.querySelector('#react-details .details-table')!.textContent!,/Mom & Dad’s investment accounts/);
+  dom.window.UFOBridge.navigate('next');
+  await until(()=>!!doc.querySelector('#react-next .review-choice'));
  }finally{dom.window.close();}
 });

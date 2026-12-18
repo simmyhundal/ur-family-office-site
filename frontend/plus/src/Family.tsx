@@ -53,7 +53,6 @@ function Sankey({ps,A,tot,width,kd,onKind,label}:{ps:{id:string;name:string}[];A
 function SankeyList({ps,A,tot,kd,drill,open,rows,rowId}:{ps:{id:string;name:string}[];A:Record<string,Amounts>;tot:number;kd:Kinds;drill?:Record<string,BreakdownItem[]>;open?:boolean;rows?:{open:Record<string,boolean>;set:(k:string,open:boolean)=>void};rowId?:(k:string)=>string}){
  const T=kd.map(t=>({...t,v:ps.reduce((s,p)=>s+A[p.id][t.k],0)})).filter(t=>t.v>0);
  return <>{ps.length>1&&<div className="sk-key">{ps.map((p,i)=><span key={p.id}><i style={{background:PERSON_TYPE('var(--ink-3)',i===0)}}/>{p.name}</span>)}</div>}
-  {drill&&!open&&<p className="ui-caption">Tap a total to see what is in it.</p>}
   {T.map(t=>{const row=<><span><i className="sw2" style={{background:t.c}}/>{t.name}{drill&&<BreakdownChevron/>}</span>
    <small>{ps.filter(p=>A[p.id][t.k]>0).map(p=>`${p.name} ${usdK(A[p.id][t.k])}`).join(' · ')}</small><b>{usdK(t.v)}</b>
    <span className="bar" style={{display:'flex'}}>{ps.map((p,i)=><i key={p.id} style={{width:`${(A[p.id][t.k]/tot*100).toFixed(1)}%`,background:PERSON_TYPE(t.c,i===0)}}/>)}</span></>;
@@ -127,13 +126,13 @@ export function Family({data,names}:{data?:FamilyData;names:{family:string;plus:
    <div className="who">{data.people.map(p=><button type="button" key={p.id} aria-pressed={!!sel.on[p.id]} onClick={()=>toggle(p.id)}><i aria-hidden="true"/><b>{p.name}</b>
     <small>{`${p.sub} · ${p.accts} accounts · ${usdK(sum(amounts(data,p.id)))}`}</small></button>)}</div></Card>
    <MoneyMapCard data={data} sel={sel}/>
-  {perf&&<Card data-label="How the family did"><Takeaway>{`${pct(perf.fam)} a year on ${whoP} investments, vs ${pct(perf.vti)} for `}<Def k="vti">VTI</Def></Takeaway>
+  {perf&&data.invented!==false&&<Card data-label="How the family did"><Takeaway>{`${pct(perf.fam)} a year on ${whoP} investments, vs ${pct(perf.vti)} for `}<Def k="vti">VTI</Def></Takeaway>
    <p className="ui-caption">Same deposits and withdrawals put into each benchmark.</p>
    <Bars rows={[{name:whoN,v:perf.fam,c:'var(--a-pub)',w:perf.fam/mx},{name:'VTI, same money',v:perf.vti,c:'var(--ink-3)',dim:true,w:perf.vti/mx},...(perf.mix===undefined?[]:[{name:'60/40, same money',v:perf.mix,c:'var(--ink-3)',dim:true,w:perf.mix/mx}])]}/></Card>}
   {biz&&data.biz&&<Card data-label="Mom & Dad’s studio"><Takeaway>{`${usd(data.biz.value)} studio (Mom & Dad’s estimate) returned ${Math.round(rs*100)}% a year, counting `}<Def k="sweat">pay given up</Def></Takeaway>
    <Bars rows={[{name:'Counting pay given up',v:rs,c:'var(--a-biz)',w:rs/rc},{name:'Cash only',v:rc,c:'color-mix(in srgb,var(--a-biz) 35%,var(--surface))',dim:true,w:1}]}/></Card>}
   {stakes.map(x=><Card key={x.name} data-label={x.name}><Takeaway>{`${usd(x.value)} for your ${(x.pct*100).toFixed(0)}% stake`}</Takeaway>
-   <p className="ui-caption">{`Net revenue ${usd(x.rev)} a year; no return shown.`}</p>
+   <p className="ui-caption">{`Net revenue ${usd(x.rev)} a year.`}</p>
    {x.placeholder&&<p className="ui-status" data-kind="estimate">{`Placeholder: ${x.mult}× net revenue. Set your own value.`}</p>}</Card>)}
   {banks.length>0&&<Card data-label="Bank accounts"><Takeaway>{`${usd(banks.reduce((t,b)=>t+b.balance,0))} in ${banks.length} bank ${banks.length>1?'accounts':'account'}`}</Takeaway>
    <div className="ui-table-scroll" role="region" aria-label="Bank accounts" tabIndex={0}><table className="ui-table"><thead><tr><th>Account</th><th>Balance</th><th>As of</th></tr></thead>
@@ -145,18 +144,18 @@ export function Family({data,names}:{data?:FamilyData;names:{family:string;plus:
    <p className="ui-caption">A what-if on past years. Not advice.</p><AdvisorChart d={data}/></Card>}
   <Disclosure variant="card" title="Fine print"><ul>
    <li><b>This page.</b> {data.invented===false?'Your household and the other assets you listed in your local family file. Information, not investment advice.':'One invented family: you and your partner, and your parents. No real people, accounts or prices. Information, not investment advice.'}</li>
-   <li><b>Your household.</b> “You” is the same invented household as the other tabs: its balance and return since inception are read from them. Mom & Dad’s figures are invented for this demo. The family’s combined return is the two weighted by balance, an approximation.</li>
+   {data.invented!==false&&<li><b>Your household.</b> “You” is the same invented household as the other tabs: its balance and return since inception are read from them. Mom & Dad’s figures are invented for this demo. The family’s combined return is the two weighted by balance, an approximation.</li>}
    <li><b>Who’s included.</b> Each person’s accounts come from their own exports, added with their consent. Turning someone off removes them from every figure.</li>
    <li><b>Where the family’s money is.</b><ul>
-    <li>Stocks and funds: brokerage, IRA and 401(k) accounts and vested company stock, as in {names.plus}.</li><li>Family business: the owners’ estimate, never an appraisal by UFO.</li>
+    <li>{data.pubName??'Investments'}: brokerage, IRA and 401(k) accounts and vested company stock, as in {names.plus}.</li><li>Family business: the owners’ estimate, never an appraisal by UFO.</li>
     <li>Real estate counts equity: value minus the mortgage left. Other debts are not modeled here.</li>
     <li>Bank cash and crypto come from CSV exports; crypto is priced daily from public prices.</li></ul></li>
    <li><b>How the family did.</b> Money-weighted return (IRR) of the public-market accounts, from dated deposits and withdrawals. Each benchmark gets the same money on the same dates. 60/40 = 60% VTI, 40% BND, rebalanced yearly. The business and homes have their own steps.</li>
    <li><b>The studio.</b><ul><li>Value: the owners’ estimate, picked by method (here revenue × 2; last round price and book value are the other choices).</li>
     <li>Pay given up = outside pay minus the salary taken, each year since the studio started. It counts as money put in.</li>
     <li>Cash only counts just the money put in at the start, so it looks far better than it was.</li></ul></li>
-   <li><b>Real estate.</b> Value = purchase price moved forward with a public house-price index for the area (for example FHFA); the index here is invented, and the owner can type their own value. Return is on cash put in: down payment, mortgage payments (interest included) and property tax. For a home you live in, the rent it saves you counts as money out: your figure, or estimated rent saved of 0.4% of the home’s value a month. Insurance and repairs are left out. For a rental, rent received net of costs counts as money out.</li>
-   <li><b>What the advisor costs.</b> Same start ten years ago in both lines, no deposits or withdrawals. Fee of 1% a year taken on the starting balance each year. 60/40 at 0.04% a year in fund costs. Yearly returns are invented. The gap mixes fees and the advisor’s picks; past years don’t predict future ones.</li>
+   <li><b>Real estate.</b> Value = purchase price moved forward with a public house-price index for the area (for example FHFA){data.invented!==false&&'; the index here is invented'}, and the owner can type their own value. Return is on cash put in: down payment, mortgage payments (interest included) and property tax. For a home you live in, the rent it saves you counts as money out: your figure, or estimated rent saved of 0.4% of the home’s value a month. Insurance and repairs are left out. For a rental, rent received net of costs counts as money out.</li>
+   {data.invented!==false&&<li><b>What the advisor costs.</b> Same start ten years ago in both lines, no deposits or withdrawals. Fee of 1% a year taken on the starting balance each year. 60/40 at 0.04% a year in fund costs. Yearly returns are invented. The gap mixes fees and the advisor’s picks; past years don’t predict future ones.</li>}
   </ul></Disclosure>
   <p className="small tax-foot">{data.invented===false?'Your own figures.':'Invented family and figures.'} Information, not investment or tax advice. UFO is read-only and never moves money.</p>{tip}
  </CardStack></>;

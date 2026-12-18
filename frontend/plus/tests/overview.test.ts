@@ -42,9 +42,9 @@ test('Overview: an (i) by the benchmark says what it holds, read from the page d
  assert.match(h,/data-def-title="Index"[^>]*data-def-body="About 3,600 invented companies\."/);
  assert.doesNotMatch(page('1y',{benchmarkHolds:undefined}),/invented companies/);
 });
-test('Overview: IRR is labelled next to each figure and explained once in the shared wording',()=>{
+test('Overview: no "IRR a year" text beside the figures; the (i) explains IRR once in the shared wording (issue 673)',()=>{
  const h=page('1y');
- assert.equal((h.match(/IRR a year<\/small>/g)??[]).length,2);
+ assert.doesNotMatch(h.slice(0,h.indexOf('Fine print')).replace(/aria-label="[^"]*"/g,''),/IRR (a year|for the period)/);
  assert.ok(h.includes(`data-def-body="${IRR_DEF[1]}"`));
  assert.equal(IRR_DEF[1],'Your yearly return, counting when money went in and out. Like an interest rate on everything you put in.');
 });
@@ -90,7 +90,7 @@ test('Overview: lines that do not make up the total, or no lines at all, leave t
  assert.equal(breakdowns(page('1y')).length,0);
  // Dropping an account: only figures it did not contribute to (deposits, withdrawals) still add up; the rest stay plain.
  assert.deepEqual(breakdowns(page('1y',withParts(parts.slice(0,2)))).map(x=>x.label),['What deposits is made of','What withdrawals is made of']);
- assert.doesNotMatch(page('1y'),/aria-expanded/);
+ assert.doesNotMatch(page('1y'),/<button(?![^>]*ui-share-button)[^>]*aria-expanded/,'only the Share button opens something');
 });
 test('breakdownLines: whole dollars that add up to the total shown, largest first; zero lines dropped; null when it does not add up',()=>{
  const l=breakdownLines([{label:'a',value:1.4},{label:'b',value:1.4},{label:'c',value:1.4},{label:'z',value:0}],4.2)!;
@@ -110,25 +110,27 @@ test('a total toggles its list with aria-expanded, by click (and so by keyboard 
  assert.equal(btn.getAttribute('aria-expanded'),'false');assert.ok(panel.hidden);
  assert.equal(dom.window.document.querySelectorAll('button').length,1);flushSync(()=>root.unmount());
 });
-// The family’s groups (Stocks and funds, Real estate, ...) on the money map: invented block, lines from the same figures as the totals.
+// The family’s groups (Stocks and bonds, Real estate, ...) on the money map: invented block, lines from the same figures as the totals.
 const family={people:[{id:'you',name:'You',sub:'A',accts:3},{id:'par',name:'Mom & Dad',sub:'B',accts:2}],
  base:{you:{pub:1300,cash:800,cry:55},par:{pub:5000,cash:2100,cry:0}},
  homes:[{p:'you',name:'Starter home',value:2000,bal:500},{p:'par',name:'Family house',value:7000,bal:0}],
  banks:[{p:'you',name:'Joint checking',balance:300},{p:'you',name:'Savings',balance:500},{p:'par',name:'Parents savings',balance:2100}],
  crypto:[{p:'you',name:'Bitcoin',flows:[],value:55}],stakes:[{p:'par',name:'The studio',pct:50,rev:1,mult:1,value:900}],now:2026.9};
-const famPage=(on:Record<string,boolean>,fam=family)=>renderToStaticMarkup(React.createElement(Overview,{data:{...data,...withParts(),family:fam} as never,benchmark:'IDX',period:'1y',onBenchmark:noop,onPeriod:noop,onNavigate:noop,sel:{on},setSel:noop}));
+// What the accounts hold, by class: the class name comes from it (src/family-model.ts pubName).
+const classes:{kind:string;label:string;holdings:{by_class:Record<string,number>}}[]=[{kind:'account',label:'Joint brokerage',holdings:{by_class:{us_stock:.7,bonds:.3}}}];
+const famPage=(on:Record<string,boolean>,fam=family)=>renderToStaticMarkup(React.createElement(Overview,{data:{...data,...withParts(),entities:classes,family:fam} as never,benchmark:'IDX',period:'1y',onBenchmark:noop,onPeriod:noop,onNavigate:noop,sel:{on},setSel:noop}));
 test('Overview money map: each group total opens the accounts and assets behind it, adding up to the group',()=>{
  const html=famPage({you:true,par:true}),doc=new JSDOM(html).window.document;
- const groups=breakdowns(html).filter(x=>/^What (stocks and funds|real estate|family business|bank cash|crypto) is made of$/.test(x.label));
+ const groups=breakdowns(html).filter(x=>/^What (stocks and bonds|real estate|family business|bank cash|crypto) is made of$/.test(x.label));
  // The map is drawn twice (wide and narrow), so each group appears twice; both lists are identical.
  assert.equal(groups.length,10);
  const byLabel=new Map(groups.map(g=>[g.label,g]));assert.equal(byLabel.size,5);
  for(const g of groups){assert.equal(g.lines.reduce((s,v)=>s+v,0),g.total,g.label);assert.ok(g.lines.length>=1);}
- assert.equal(byLabel.get('What stocks and funds is made of')!.total,6300);
- assert.equal(byLabel.get('What stocks and funds is made of')!.lines.length,3+0+1);  // You's three accounts, Mom & Dad's accounts as one line
+ assert.equal(byLabel.get('What stocks and bonds is made of')!.total,6300);
+ assert.equal(byLabel.get('What stocks and bonds is made of')!.lines.length,3+0+1);  // You's three accounts, Mom & Dad's accounts as one line
  assert.equal(byLabel.get('What real estate is made of')!.total,8500);
  assert.equal(byLabel.get('What bank cash is made of')!.total,2900);
- const pubPanel=[...doc.querySelectorAll('.ui-breakdown-list')].find(u=>u.getAttribute('aria-label')==='What stocks and funds is made of')!;
+ const pubPanel=[...doc.querySelectorAll('.ui-breakdown-list')].find(u=>u.getAttribute('aria-label')==='What stocks and bonds is made of')!;
  assert.match(pubPanel.textContent!,/Joint brokerage/);assert.match(pubPanel.textContent!,/Mom & Dad’s investment accounts \(2\)/);
 });
 test('Overview money map: choosing one person lists only their pieces',()=>{
@@ -141,6 +143,12 @@ test('Overview: yearly columns by asset class draw from the accounts-only overvi
  const withYears=page('inception',{overview:{...data.overview,years}});
  assert.match(withYears,/By asset class/);assert.match(withYears,/class="ui-columns"/);
  assert.doesNotMatch(page('inception'),/By asset class/);
+});
+import {TimeSeriesChart} from '../src/ui/charts';
+test('a last column taller than the line (assets added at today\u2019s value) still fits the axis',()=>{
+ const dates=['2025-01-01','2025-12-31','2026-11-14'],mk=(big:number)=>renderToStaticMarkup(React.createElement(TimeSeriesChart,{dates,label:'Invented',zeroBaseline:true,
+  series:[{key:'a',label:'A',role:'portfolio',values:[1000,1150,1300]}],columns:[{date:'2025-12-31',segments:[{key:'pub',label:'S',color:'red',value:1150}]},{date:'2026-11-14',segments:[{key:'pub',label:'S',color:'red',value:1300},{key:'biz',label:'B',color:'blue',value:big}]}]}));
+ assert.doesNotMatch(mk(0),/\$1M|1,000K|1000K/);assert.match(mk(900000),/\$?1M|1,000K|\$1\.0M|1000k/i);
 });
 test('Overview: the By asset class note shows with the columns, and names the money map only when there is one',()=>{
  const years=[{date:'2025-12-31',by:{pub:1150}},{date:'2026-11-14',by:{pub:1300}}];
@@ -176,4 +184,57 @@ test('Overview money map: a kind in the chart opens its breakdown (click or keyb
  // No drill (the Family tab): the chart is an image with no buttons, as before.
  const fam=renderToStaticMarkup(React.createElement(MoneyMapCard,{data:family as never,sel:{on:{you:true,par:true}}}));
  assert.match(fam,/class="sk-wide"[^>]*role="img"/);assert.doesNotMatch(fam,/sk-kind/);
+});
+
+import {WealthReview} from '../src/WealthReview';
+test('existing balances explain jumps in both charts and stay out of net additions and gains',()=>{
+ const p=[...parts,{...part('Savings',0,0,0,15000),already_owned:15000,owned_on:'2026-06-30',gain:0}];
+ const s={...sources,parts:p,already_owned:15000,value:sources.value+15000};
+ const html=page('1y',withParts(p,s));
+ assert.deepEqual(breakdowns(html).find(x=>x.label.includes('already yours'))?.lines,[15000]);
+ assert.deepEqual(breakdowns(html).find(x=>x.label.includes('deposits'))?.lines,[100,50]);
+ const review=renderToStaticMarkup(React.createElement(WealthReview,{w:{...one,value:s.value,sources:s},years:[],compare:noop}));
+ for(const out of [html,review])assert.match(out,/Already yours when added · \$15,000.*Jun.*excluded from deposits and gains/);
+ assert.match(review,/Unchanged since/);
+ assert.match(review,/Net additions <b>\$130/);
+});
+import {Details as InvestmentsTab} from '../src/Details';
+test('a withheld period names the account, and returns that stop early carry their date (clean-Mac test of rc.2)',()=>{
+ const z={opening:80,deposits:0,withdrawals:0,gain:20,value:100,parts:[]};
+ const w={start:'2025-06-30',end:'2026-06-30',annualized:true,irr:.16,value:100,months:['2025-06-30','2026-06-30'],values:[80,100],estimated:[true,true],benchmarks:{},sources:z,current:{end:'2026-12-16',sources:z,waiting_for:['Old IRA']}};
+ const hand={label:'Typed 401(k)',kind:'account',no_opening:['1y'],windows:{'1y':null},values:[100]};
+ const show=(win:object)=>renderToStaticMarkup(React.createElement(InvestmentsTab,{data:{schema_version:1,benchmark:'IDX',benchmarks:[['IDX','Index']],windows:[],entities:[hand],overview:{windows:{'1y':win}}} as never,benchmark:'IDX',period:'1y',onBenchmark:()=>{},onPeriod:()=>{},explore:()=>{}} as never));
+ const late=show(w);
+ assert.match(late,/a year, to Jun 30, 2026/);assert.match(late,/because Old IRA has no newer balance/);assert.match(late,/entered by hand, with no balance/);
+ const none=show({...w,irr:null,withheld:true,withheld_for:['Typed 401(k)']});
+ assert.match(none,/Typed 401\(k\) has no reliable balance/);assert.doesNotMatch(none,/Investments earned|Returns stop/);
+});
+
+test('an account under a year old shows its return so far, never a yearly rate',async()=>{
+ const {selectedStats}=await import('../src/details-model');
+ const stats={value:1,irr:.343,bench_irr:.063,excess:.28,bench_end:1,twr:null,sharpe:null,dd:null};
+ const young={label:'401(k)',kind:'account',start:'2026-04-01',as_of:'2026-11-30',windows:{inception:stats}} as never;
+ const shown=selectedStats(young,'inception','SPY','SPY')!,part=243/365;
+ assert.equal(shown.cum,true);assert.ok(Math.abs(shown.irr!-(1.343**part-1))<1e-9);assert.ok(Math.abs(shown.excess!-(1.343**part-1.063**part))<1e-9);
+ const old={label:'IRA',kind:'account',start:'2024-04-01',as_of:'2026-11-30',windows:{inception:stats}} as never;
+ assert.equal(selectedStats(old,'all','SPY','SPY')!.irr,.343);
+});
+test('a return withheld for missing activity names the account and the dates to download',async()=>{
+ const {withheldNote}=await import('../src/details-model');
+ const note=withheldNote({withheld:true,activity_gap:[{label:'Joint brokerage',between:[['2026-11-24','2026-12-14'],['2026-12-15','2026-12-15']]}]} as never);
+ assert.match(note,/Joint brokerage: .*24.* to .*14.*, .*15/);assert.match(note,/Download all activity for those dates, with no filter/);
+});
+
+test('money the activity does not explain is never shown as a gain',()=>{
+ const s={opening:1000,deposits:100,withdrawals:0,gain:5050,value:6150,parts:[]};
+ const w={...({start:'2025-12-14',end:'2026-12-14',annualized:true,irr:null,value:6150,months:['2025-12-14','2026-12-14'],values:[1000,6150],estimated:[true,true],benchmarks:{}}),sources:s,withheld:true,
+  activity_gap:[{label:'Rollover IRA',between:[['2026-11-24','2026-12-14']]}]} as never;
+ const html=renderToStaticMarkup(React.createElement(WealthReview,{w,years:[],compare:()=>{}}));
+ assert.doesNotMatch(html,/5,050/);assert.match(html,/Recorded additions/);assert.match(html,/Rollover IRA: /);assert.doesNotMatch(html,/still shows the return/);
+});
+
+test('an account older than its download says so and claims no gain',async()=>{
+ const {withheldNote}=await import('../src/details-model');
+ const note=withheldNote({starts_late:[{label:'Old IRA',first:'2024-03-05'}],withheld:true,withheld_for:['Old IRA']} as never);
+ assert.match(note,/Old IRA starts on Mar 5, 2024/);assert.match(note,/Check my numbers/);assert.doesNotMatch(note,/“All” still shows/);
 });

@@ -2,7 +2,10 @@
 // account replay on the right. Information, not advice. Nothing here places orders or moves money; draft trades are read-only.
 import {useState} from 'react';
 import {AdoptionTracking} from './AdoptionTracking';
-import {WhatIf,WHATIF_FINE_PRINT} from './WhatIf';
+import {WhatIf,WHATIF_FINE_PRINT,demoWhatIfMixes} from './WhatIf';
+import {isPublicDemo} from './ui/demo';
+import {reviewAssets,type ReviewData} from './FamilyReview';
+import type {Selection} from './family-model';
 import type {WhatIfData,WhatIfAsset} from './whatif-model';
 import {ChoiceGate,GhostOutput} from './ui/ChoiceGate';
 import {Card,CardHeader,CardStack,PageHeader,SplitLayout,SelectField,CheckRow,Disclosure,StatusMessage,DataTable,AllocationBreakdown,Metric,MetricPair,ComparisonSummary,DataCoverage} from './ui/components';
@@ -73,7 +76,7 @@ function RiskReturn({n,mix,chosen,accounts,benchmark}:{n:NextPayload;mix?:Mix;ch
  return <Card id="evidence"><CardHeader title="Risk versus return" caption={months.length?`Past replay · ${formatDate(g.months[months[0]])} – ${formatDate(g.months[months.at(-1)!])}`:'Past replay'}/>
  {months.length<12?<StatusMessage kind="missing">Needs at least 12 months that every point shares.</StatusMessage>:<>
   <RiskScatterChart inspect key={mix.key+chosen.join()+benchmark} points={points} label={`Yearly return versus volatility: your portfolio, ${title(mix)}${moved?', the household with the change':''}${bench?` and ${benchmark}`:''}`} xTitle="Volatility / year" yTitle="Return / year"/>
-  <p className="small">Tap a point for its numbers.{!chosen.length?' Check an account to add the household with the change.':''}{!bench?` ${benchmark} has no prices for these months.`:''}</p></>}
+  {(!chosen.length||!bench)&&<p className="small">{!chosen.length?'Check an account to add the household with the change.':''}{!bench?` ${benchmark} has no prices for these months.`:''}</p>}</>}
  </Card>;
 }
 
@@ -106,7 +109,7 @@ function Replay({n,mix,chosen,accounts}:{n:NextPayload;mix?:Mix;chosen:string[];
   :<div className="ui-metric-pair"><Metric label="Your portfolio" value={money(now)}/></div>}
  {g?<><TimeSeriesChart key={(mix?.key??'')+chosen.join()} label={`Household value: your portfolio${changed&&mix?` and with the checked accounts in ${title(mix)}`:''}`} dates={g.months}
    series={[{key:'as-is',label:'Your portfolio',role:'portfolio',values:g.values,quality},...(changed&&mix?[{key:'moved',label:'With the change',role:'proposal' as const,values:changed.values,quality:'modeled' as const}]:[])]}/>
-  <DataCoverage from={g.months[0]} to={g.months.at(-1)}>{changed?'same deposits and withdrawals · past replay':'recorded household value'}</DataCoverage></>
+  <DataCoverage>{changed?'Same deposits and withdrawals · past replay':'Recorded household value'}</DataCoverage></>
   :<StatusMessage kind="missing">The household’s monthly history is unavailable{picked.length?', so only each checked account is shown':''}.</StatusMessage>}
  {!picked.length?(accounts.length?<p className="small">Check an account to see it in {mix?title(mix):'a portfolio'}.</p>:null):!mix?<StatusMessage kind="missing">No portfolio is available.</StatusMessage>:<>
   {swap?.skipped.length?<p className="small">Not in the household total, so left as is: {swap.skipped.map(name).join(', ')}.</p>:null}
@@ -117,18 +120,20 @@ function Replay({n,mix,chosen,accounts}:{n:NextPayload;mix?:Mix;chosen:string[];
 // Last confirmed choice, kept for this session only (module memory; never saved to disk).
 let remembered:{pick:string;chosen:string[]}|null=null;
 
-export function NextSteps({data,benchmark,initial,blank}:{data:NextData;initial?:{pick:string;chosen:string[]};blank?:boolean;onNavigate?(tab:string):void;benchmark?:string;onBenchmark?(symbol:string):void}){
+export function NextSteps({data,benchmark,initial,blank,scenario,onReset,sel}:{sel?:Selection;scenario?:import('./FamilyReview').Scenario;onReset?():void;data:NextData;initial?:{pick:string;chosen:string[]};blank?:boolean;onNavigate?(tab:string):void;benchmark?:string;onBenchmark?(symbol:string):void}){
  const n=data.nextSteps,list=portfolios(n),accounts=n?.accounts??[];
  const start=initial??(blank?null:remembered),ok=start&&list.some(m=>m.key===start.pick)?start:null;
- const [pick,setPick]=useState(ok?.pick??''),[chosen,setChosen]=useState<string[]>(ok?.chosen.filter(id=>accounts.some(a=>a.id===id))??[]),[confirmed,setConfirmed]=useState(!!ok);
- const whatif=(data as NextData&{whatif?:WhatIfData}).whatif;
+ const [pick,setPick]=useState(scenario?.dest??ok?.pick??''),[chosen,setChosen]=useState<string[]>(ok?.chosen.filter(id=>accounts.some(a=>a.id===id))??[]),[confirmed,setConfirmed]=useState(!!ok);
+ const {whatif:all,tax}=data as NextData&{whatif?:WhatIfData;tax?:import("./tax-model").TaxData};
+ // Only what the selected people own can be sold here; the asset the decision opened with always stays.
+ const mine=all&&sel?reviewAssets(data as ReviewData,sel):all?.assets,whatif=all&&mine?{...all,assets:all.assets.filter(a=>mine.includes(a)||a.id===scenario?.id)}:all;
  // WHAT IF ANALYSIS (issue 463): one destination dropdown for the page (`pick`: a portfolio, or residential real estate),
  // and one toggle. Looking back shows the history replay below; looking ahead shows the forward ranges and stress tests.
  const [mode,setMode]=useState<'back'|'ahead'>('ahead'),[shown,setShown]=useState(false);
  // The Fine print's Cash flow (issue 494) is drawn by the What if card into this slot.
  const [flowSlot,setFlowSlot]=useState<HTMLElement|null>(null);
  const onAsset=(a:WhatIfAsset)=>{if(a.kind==='account'){const acct=a.id.replace(/^account-/,'');if(accounts.some(x=>x.id===acct))setChosen([acct]);}};
- const card=whatif?<WhatIf data={whatif} mixes={list} dest={pick} onDest={v=>{setPick(v);setConfirmed(false);}} mode={mode} onMode={setMode} onAsset={onAsset} shown={shown} onShow={()=>setShown(true)} flowSlot={flowSlot} bench={data}/>:null;
+ const card=whatif?<WhatIf primaryOwner={(data as {family?:{people?:{sub?:string}[]}}).family?.people?.[0]?.sub} sampleRate={tax?.sampleRate} investment={tax?.investment} initialAsset={scenario?.id} data={whatif} mixes={isPublicDemo(data)?demoWhatIfMixes(list):list} dest={pick} onDest={v=>{setPick(v);setConfirmed(false);}} mode={mode} onMode={setMode} onAsset={onAsset} shown={shown} onShow={()=>setShown(true)} onStale={()=>setShown(false)} flowSlot={flowSlot} bench={data}/>:null;
  // Looking ahead's Fine print is part of its outputs: hidden until "Show results" (issue 495).
  const fine=!whatif||mode==='back'||shown;
  if(!n&&!whatif)return null;
@@ -139,6 +144,7 @@ export function NextSteps({data,benchmark,initial,blank}:{data:NextData;initial?
  const confirm=()=>{remembered={pick,chosen};setConfirmed(true);};
  return <CardStack className="next-steps">
  <PageHeader title="What if"/>
+ {scenario&&<button type="button" className="review-back" onClick={onReset}>← All decisions</button>}
  {card}
  {n.error?<><StatusMessage kind="error">{n.error}</StatusMessage>{whatif&&fine&&<Disclosure variant="card" title="Fine print">{WHATIF_FINE_PRINT.map((x,i)=><p key={i}>{x}</p>)}<div ref={setFlowSlot}/></Disclosure>}</>:<>
  {(mode==='back'||!whatif)&&<>
@@ -161,6 +167,7 @@ export function NextSteps({data,benchmark,initial,blank}:{data:NextData;initial?
   {whatif&&WHATIF_FINE_PRINT.map((x,i)=><p key={'w'+i}>{x}</p>)}{whatif&&<div ref={setFlowSlot}/>}
   {standins.length?<p>Stand-ins before a fund existed: {standins.map(s=>`${s.standin} for ${s.fund} before ${formatDate(s.before)}`).join('; ')}.</p>:null}
   {mix?.compare?.current_left_out?.length?<p>Left out of your portfolio (no prices): {mix.compare.current_left_out.join(', ')}. Cash and accounts without fund holdings are left out too.</p>:<p>Your portfolio here is your priced funds at today’s weights; cash and accounts without fund holdings are left out.</p>}
+  {n.estimated&&<p>Estimated: short purple dashes mark estimated history.</p>}
   {n.history_note&&<p>{n.history_note}</p>}{n.assumptions?.length?<ul>{n.assumptions.map((x,i)=><li key={i}>{x}</li>)}</ul>:null}
  </Disclosure>}</>}
  </CardStack>;
